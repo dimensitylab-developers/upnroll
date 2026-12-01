@@ -10,6 +10,7 @@ import { FighterProfile } from "@/server/models/FighterProfile";
 import { toAppError } from "@/server/http/errors";
 import { createRequestSchema } from "./schemas";
 import {
+  grapplerDefaultsFromForm,
   grapplerDetailsSchema,
   grapplerFieldIssues,
   grapplerFromForm,
@@ -28,9 +29,19 @@ export type RequestActionState = { error?: string; success?: boolean; link?: str
 export type ClaimTransferActionState = {
   error?: string;
   fieldErrors?: Record<string, string[] | undefined>;
+  values?: ReturnType<typeof grapplerDefaultsFromForm>;
+  formKey?: string;
   redirectTo?: string;
   success?: boolean;
 };
+
+function keepClaimForm(formData: FormData, patch: ClaimTransferActionState): ClaimTransferActionState {
+  return {
+    ...patch,
+    values: grapplerDefaultsFromForm(formData),
+    formKey: `claim-${Date.now()}`,
+  };
+}
 
 export async function createRequestAction(_prevState: RequestActionState, formData: FormData): Promise<RequestActionState> {
   const actor = await requireActor("GRAPPLER");
@@ -97,41 +108,43 @@ export async function claimTeammateTransferAction(
   const consent = String(formData.get("consent") ?? "") === "yes";
   const agreement = String(formData.get("agreement") ?? "") === "yes";
   if (!consent || !agreement) {
-    return { error: "Tick both the consent and the agreement before you continue." };
+    return keepClaimForm(formData, {
+      error: "Tick both the consent and the agreement before you continue.",
+    });
   }
 
   const grapplerParsed = grapplerDetailsSchema.safeParse(grapplerFromForm(formData));
   if (!grapplerParsed.success) {
-    return { fieldErrors: grapplerParsed.error.flatten().fieldErrors };
+    return keepClaimForm(formData, { fieldErrors: grapplerParsed.error.flatten().fieldErrors });
   }
   const minor = isMinorAge(grapplerParsed.data.age);
   const issues = grapplerFieldIssues(
     { ...grapplerParsed.data, parentalConsent: String(formData.get("parentalConsent") ?? "") },
     { requireParentalConsent: minor }
   );
-  if (Object.keys(issues).length > 0) return { fieldErrors: issues };
+  if (Object.keys(issues).length > 0) return keepClaimForm(formData, { fieldErrors: issues });
 
   const aadhaar = await readAadhaarImage(formData.get("aadhaarImage"));
-  if ("error" in aadhaar) return { error: aadhaar.error };
+  if ("error" in aadhaar) return keepClaimForm(formData, { error: aadhaar.error });
 
   const parentalConsent = await readParentalConsentImage(formData.get("parentalConsentImage"));
-  if ("error" in parentalConsent) return { error: parentalConsent.error };
+  if ("error" in parentalConsent) return keepClaimForm(formData, { error: parentalConsent.error });
 
   try {
     const existing = await FighterProfile.findOne({ userId: actor.userId })
       .select("aadhaarImageKey parentalConsentImageKey")
       .lean();
     if ("empty" in aadhaar && !existing?.aadhaarImageKey) {
-      return {
+      return keepClaimForm(formData, {
         error: "Add an identity proof image.",
         fieldErrors: { aadhaarImage: ["Add an identity proof image."] },
-      };
+      });
     }
     if (minor && "empty" in parentalConsent && !existing?.parentalConsentImageKey) {
-      return {
+      return keepClaimForm(formData, {
         error: "Upload a signed parental consent form.",
         fieldErrors: { parentalConsentImage: ["Upload a signed parental consent form."] },
-      };
+      });
     }
 
     const aadhaarImageKey =
@@ -166,6 +179,6 @@ export async function claimTeammateTransferAction(
     }
     return { redirectTo: "/grappler/dashboard", success: true };
   } catch (err) {
-    return { error: toAppError(err).message };
+    return keepClaimForm(formData, { error: toAppError(err).message });
   }
 }

@@ -20,6 +20,7 @@ export type AdminFighterView = {
   nationality: string;
   cityState: string;
   emergencyContactName: string;
+  emergencyContactMobile: string;
   emergencyRelationship: string;
   bloodGroup: string;
   instagramHandle: string;
@@ -53,6 +54,7 @@ type ProfileForAdmin = {
   nationality?: string;
   cityState?: string;
   emergencyContactName?: string;
+  emergencyContactMobile?: string;
   emergencyRelationship?: string;
   bloodGroup?: string;
   instagramHandle?: string;
@@ -89,6 +91,7 @@ export function toAdminFighterView(profile: ProfileForAdmin, email: string): Adm
     nationality: profile.nationality ?? "",
     cityState: profile.cityState ?? "",
     emergencyContactName: profile.emergencyContactName ?? "",
+    emergencyContactMobile: profile.emergencyContactMobile ?? "",
     emergencyRelationship: profile.emergencyRelationship ?? "",
     bloodGroup: profile.bloodGroup ?? "",
     instagramHandle: profile.instagramHandle ?? "",
@@ -123,6 +126,7 @@ export type FighterDetailsInput = {
   nationality: string;
   cityState: string;
   emergencyContactName: string;
+  emergencyContactMobile: string;
   emergencyRelationship: string;
   bloodGroup: string;
   instagramHandle: string;
@@ -162,6 +166,7 @@ export async function updateFighterProfile(actor: Actor, input: FighterDetailsIn
   profile.nationality = input.nationality;
   profile.cityState = input.cityState;
   profile.emergencyContactName = input.emergencyContactName;
+  profile.emergencyContactMobile = input.emergencyContactMobile;
   profile.emergencyRelationship = input.emergencyRelationship;
   profile.bloodGroup = input.bloodGroup;
   profile.instagramHandle = input.instagramHandle;

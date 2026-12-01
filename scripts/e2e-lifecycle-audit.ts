@@ -107,6 +107,7 @@ async function ensureFighter(email: string, displayName: string, mobile: string)
   profile.aadhaar = "123412341234";
   profile.cityState = "Mumbai, MH";
   profile.emergencyContactName = "E2E Contact";
+  profile.emergencyContactMobile = "9876500111";
   profile.emergencyRelationship = "Friend";
   profile.bloodGroup = "O+";
   profile.academy = "E2E Academy";

@@ -75,12 +75,15 @@ function profileChecklist(profile: Awaited<ReturnType<typeof getFighterProfile>>
   return { checks, done, total: checks.length, percent: Math.round((done / checks.length) * 100) };
 }
 
-/** Parse free-text past record like "0-1" / "3–2" for the desk badge before platform fights exist. */
+/** Parse past record like "3" or "0-1" / "3–2" for the desk badge before platform fights exist. */
 export function parsePastRecord(pastRecord?: string | null): { wins: number; losses: number } | null {
   if (!pastRecord?.trim()) return null;
-  const match = pastRecord.trim().match(/^(\d{1,3})\s*[-–—]\s*(\d{1,3})\b/);
-  if (!match) return null;
-  return { wins: Number(match[1]), losses: Number(match[2]) };
+  const trimmed = pastRecord.trim();
+  const wl = trimmed.match(/^(\d{1,3})\s*[-–—]\s*(\d{1,3})\b/);
+  if (wl) return { wins: Number(wl[1]), losses: Number(wl[2]) };
+  const winsOnly = trimmed.match(/^(\d{1,3})$/);
+  if (winsOnly) return { wins: Number(winsOnly[1]), losses: 0 };
+  return null;
 }
 
 /** Composes existing services into the data the fighter dashboard needs  every call is already scoped to `userId`. */

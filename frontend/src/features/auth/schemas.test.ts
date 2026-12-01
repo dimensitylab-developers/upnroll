@@ -32,6 +32,7 @@ function validGrappler(overrides: Record<string, unknown> = {}) {
     nationality: "Indian",
     cityState: "Mumbai, Maharashtra",
     emergencyContactName: "Anil Kolhapure",
+    emergencyContactMobile: "9876543211",
     emergencyRelationship: "Father",
     bloodGroup: "O+",
     instagramHandle: "rhea.rolls",

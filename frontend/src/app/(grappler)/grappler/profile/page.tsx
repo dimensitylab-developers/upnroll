@@ -29,6 +29,7 @@ export default async function FighterProfilePage() {
     nationality: profile?.nationality ?? "",
     cityState: profile?.cityState ?? "",
     emergencyContactName: profile?.emergencyContactName ?? "",
+    emergencyContactMobile: profile?.emergencyContactMobile ?? "",
     emergencyRelationship: profile?.emergencyRelationship ?? "",
     bloodGroup: profile?.bloodGroup ?? "",
     instagramHandle: profile?.instagramHandle ?? "",

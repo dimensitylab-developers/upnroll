@@ -120,6 +120,7 @@ const JAMES = {
   nationality: "Indian",
   aadhaar: "123456789012",
   emergencyContactName: "Alex Lewis",
+  emergencyContactMobile: "9876500099",
   emergencyRelationship: "Sibling",
   heardAbout: "Building the house",
   hasMedicalCondition: false,
@@ -164,6 +165,8 @@ async function upsertDemoFighter(demo: DemoFighter, password = DEMO_PASSWORD) {
     aadhaar: "aadhaar" in demo ? demo.aadhaar : "999988887777",
     cityState: demo.cityState,
     emergencyContactName: "emergencyContactName" in demo ? demo.emergencyContactName : "Demo Contact",
+    emergencyContactMobile:
+      "emergencyContactMobile" in demo ? demo.emergencyContactMobile : "9876500000",
     emergencyRelationship: "emergencyRelationship" in demo ? demo.emergencyRelationship : "Family",
     bloodGroup: demo.bloodGroup,
     academy: demo.academy,

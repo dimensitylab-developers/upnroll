@@ -4,7 +4,7 @@ import { useActionState, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createRegistrationAction, type RegistrationActionState } from "./actions";
 import { GrapplerForm, type GrapplerDefaults } from "@/features/fighters/grappler-form";
-import { divisionGenderCode } from "@/features/fighters/weight-bands";
+import { divisionGenderCode, normalizeWeightBand } from "@/features/fighters/weight-bands";
 import { Label } from "@/components/ui/label";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { SectionBanner } from "@/components/home/section-banner";
@@ -19,7 +19,17 @@ type DivisionOption = {
   eventName: string;
   experienceLevel: "" | ExperienceLevel;
   gender: string;
+  weightBand: string;
 };
+
+function weightBandFromDivision(division: DivisionOption, gender: string) {
+  const raw = division.weightBand
+    ? division.weightBand.includes("kg")
+      ? division.weightBand
+      : `${division.weightBand} kg`
+    : division.name;
+  return normalizeWeightBand(raw, gender) || normalizeWeightBand(division.name, gender);
+}
 
 const initialState: RegistrationActionState = {};
 
@@ -195,6 +205,14 @@ export function NewRegistrationForm({
                 Weight class
               </Label>
               <input type="hidden" name="divisionId" value={divisionId} />
+              <input
+                type="hidden"
+                name="weightDivision"
+                value={(() => {
+                  const selected = filteredDivisions.find((d) => d.id === divisionId);
+                  return selected ? weightBandFromDivision(selected, gender) : defaults.weightDivision;
+                })()}
+              />
               <Select
                 value={divisionId}
                 onValueChange={setDivisionId}

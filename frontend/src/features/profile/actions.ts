@@ -6,6 +6,7 @@ import { requireActor } from "@/server/auth/session";
 import { getFighterProfile, updateFighterProfile } from "@/server/services/fighterService";
 import { toAppError } from "@/server/http/errors";
 import {
+  grapplerDefaultsFromForm,
   grapplerDetailsSchema,
   grapplerFieldIssues,
   grapplerFromForm,
@@ -25,43 +26,53 @@ export type ProfileActionState = {
   error?: string;
   success?: boolean;
   fieldErrors?: Record<string, string[] | undefined>;
+  values?: ReturnType<typeof grapplerDefaultsFromForm>;
+  formKey?: string;
 };
+
+function keepForm(formData: FormData, patch: ProfileActionState): ProfileActionState {
+  return {
+    ...patch,
+    values: grapplerDefaultsFromForm(formData),
+    formKey: `profile-${Date.now()}`,
+  };
+}
 
 export async function updateProfileAction(_prevState: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
   const actor = await requireActor("GRAPPLER");
 
   const parsed = grapplerDetailsSchema.safeParse(grapplerFromForm(formData));
   if (!parsed.success) {
-    return { fieldErrors: parsed.error.flatten().fieldErrors };
+    return keepForm(formData, { fieldErrors: parsed.error.flatten().fieldErrors });
   }
   const minor = isMinorAge(parsed.data.age);
   const issues = grapplerFieldIssues(
     { ...parsed.data, parentalConsent: String(formData.get("parentalConsent") ?? "") },
     { requireParentalConsent: minor }
   );
-  if (Object.keys(issues).length > 0) return { fieldErrors: issues };
+  if (Object.keys(issues).length > 0) return keepForm(formData, { fieldErrors: issues });
 
   const photo = await readProfilePhoto(formData.get("photo"));
-  if ("error" in photo) return { error: photo.error };
+  if ("error" in photo) return keepForm(formData, { error: photo.error });
 
   const aadhaar = await readAadhaarImage(formData.get("aadhaarImage"));
-  if ("error" in aadhaar) return { error: aadhaar.error };
+  if ("error" in aadhaar) return keepForm(formData, { error: aadhaar.error });
 
   const parentalConsent = await readParentalConsentImage(formData.get("parentalConsentImage"));
-  if ("error" in parentalConsent) return { error: parentalConsent.error };
+  if ("error" in parentalConsent) return keepForm(formData, { error: parentalConsent.error });
 
   const existing = await getFighterProfile(actor);
   if (!existing) {
-    return {
+    return keepForm(formData, {
       error: "Your grappler profile was not found. Sign out, sign in again, or contact support if this keeps happening.",
-    };
+    });
   }
 
   if (minor && "empty" in parentalConsent && !existing.parentalConsentImageKey) {
-    return {
+    return keepForm(formData, {
       error: "Upload a signed parental consent.",
       fieldErrors: { parentalConsentImage: ["Upload a signed parental consent."] },
-    };
+    });
   }
 
   let photoKey: string | undefined;
@@ -71,11 +82,11 @@ export async function updateProfileAction(_prevState: ProfileActionState, formDa
     } catch (err) {
       const mapped = toAppError(err);
       if (mapped.code === "STORAGE_MISCONFIGURED") {
-        return {
+        return keepForm(formData, {
           error: `${mapped.message} Tip: clear the photo field and save your details first.`,
-        };
+        });
       }
-      return { error: mapped.message };
+      return keepForm(formData, { error: mapped.message });
     }
   }
 
@@ -86,11 +97,11 @@ export async function updateProfileAction(_prevState: ProfileActionState, formDa
     } catch (err) {
       const mapped = toAppError(err);
       if (mapped.code === "STORAGE_MISCONFIGURED") {
-        return {
+        return keepForm(formData, {
           error: `${mapped.message} Tip: clear the identity proof field and save your details first.`,
-        };
+        });
       }
-      return { error: mapped.message };
+      return keepForm(formData, { error: mapped.message });
     }
   }
 
@@ -106,11 +117,11 @@ export async function updateProfileAction(_prevState: ProfileActionState, formDa
     } catch (err) {
       const mapped = toAppError(err);
       if (mapped.code === "STORAGE_MISCONFIGURED") {
-        return {
+        return keepForm(formData, {
           error: `${mapped.message} Tip: clear the parental consent field and save your details first.`,
-        };
+        });
       }
-      return { error: mapped.message };
+      return keepForm(formData, { error: mapped.message });
     }
   }
 
@@ -124,7 +135,7 @@ export async function updateProfileAction(_prevState: ProfileActionState, formDa
     });
     slug = profile.slug ?? slug;
   } catch (err) {
-    return { error: toAppError(err).message };
+    return keepForm(formData, { error: toAppError(err).message });
   }
 
   try {
