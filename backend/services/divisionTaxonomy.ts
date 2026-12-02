@@ -97,7 +97,7 @@ export const EVENT_POINTS_RULES = {
     ],
   },
   scoring: {
-    title: "Scoring system (active in final 3 minutes)",
+    title: "Match scoring system (active in final 3 minutes)",
     points: [
       { label: "Takedown", detail: "2 points" },
       { label: "Sweep", detail: "2 points" },
@@ -111,7 +111,7 @@ export const EVENT_POINTS_RULES = {
   advanced: {
     title: "Intermediate division",
     subtitle: "Blue & Purple Belts",
-    scoringTitle: "Scoring system (active in final 3 minutes)",
+    scoringTitle: "Match scoring system (active in final 3 minutes)",
     permittedTitle: "Permitted submissions",
     permitted: [
       "All Standard Chokes",

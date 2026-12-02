@@ -25,6 +25,7 @@ export const instant = false;
 
 const DOORS = [
   { path: "divisions", label: "Divisions" },
+  { path: "gyms", label: "Gym names" },
   { path: "brackets", label: "Brackets" },
   { path: "matches", label: "Matches" },
   { path: "payments", label: "Fees & coupons" },

@@ -25,7 +25,7 @@ export function PaymentQrForm({ eventId, hasQr }: { eventId: string; hasQr: bool
         <Input id="qr" name="qr" type="file" accept="image/jpeg,image/png,image/webp" required />
       </div>
       {state.error && <p className="text-sm text-destructive">{state.error}</p>}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending} loading={pending}>
         {pending ? "Uploading…" : hasQr ? "Replace QR" : "Upload QR"}
       </Button>
     </form>

@@ -63,7 +63,7 @@ export function ScheduleMatchDialog({
           </div>
 
           <DialogFooter>
-            <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
+            <Button type="submit" disabled={pending} loading={pending}>{pending ? "Saving…" : "Save"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

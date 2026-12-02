@@ -23,7 +23,7 @@ export function CreateMediaForm() {
         <Input id="externalUrl" name="externalUrl" required placeholder="https://..." />
         <p className="text-xs text-muted-foreground mt-1">External URL only  real storage/CDN pending OD-012.</p>
       </div>
-      <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Add media"}</Button>
+      <Button type="submit" disabled={pending} loading={pending}>{pending ? "Saving…" : "Add media"}</Button>
     </form>
   );
 }

@@ -94,6 +94,7 @@ export function LoginForm({ from }: { from?: string }) {
         <Button
           type="submit"
           disabled={showGate}
+          loading={showGate}
           className="min-h-12 w-full border-2 border-black bg-brand-red text-sm font-semibold uppercase tracking-[0.14em] text-white shadow-[4px_4px_0_0_#000] hover:bg-brand-red"
         >
           {showGate ? "Stepping on the mat…" : "Sign in"}

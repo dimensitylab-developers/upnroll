@@ -50,7 +50,7 @@ export function CreateEventForm() {
         <Label htmlFor="matCount" className="mb-1.5 block">Mats</Label>
         <Input id="matCount" name="matCount" type="number" min={1} defaultValue={2} required />
       </div>
-      <Button type="submit" className="sm:col-span-2" disabled={pending}>
+      <Button type="submit" className="sm:col-span-2" disabled={pending} loading={pending}>
         {pending ? "Creating…" : "Create event"}
       </Button>
     </form>

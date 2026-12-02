@@ -63,7 +63,7 @@ export function CreateRequestDialog({
           </p>
 
           <DialogFooter>
-            <Button type="submit" disabled={pending || (type === "TRANSFER" && !divisionId)}>
+            <Button type="submit" disabled={pending || (type === "TRANSFER" && !divisionId)} loading={pending}>
               {pending ? "Submitting…" : "Submit request"}
             </Button>
           </DialogFooter>

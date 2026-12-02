@@ -11,7 +11,7 @@ export function RecalculateRankingsButton() {
 
   return (
     <form action={formAction} className="mb-6">
-      <Button type="submit" disabled={pending}>{pending ? "Recalculating…" : "Recalculate rankings"}</Button>
+      <Button type="submit" disabled={pending} loading={pending}>{pending ? "Recalculating…" : "Recalculate rankings"}</Button>
       {state.message && <p className="text-sm text-brand-cyan mt-2">{state.message}</p>}
       {state.error && <p className="text-sm text-primary mt-2">{state.error}</p>}
       <p className="text-xs text-muted-foreground mt-2">

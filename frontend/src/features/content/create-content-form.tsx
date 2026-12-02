@@ -36,7 +36,7 @@ export function CreateContentForm() {
         <Label htmlFor="body" className="mb-1.5 block">Body / answer</Label>
         <Textarea id="body" name="body" required rows={4} />
       </div>
-      <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Create"}</Button>
+      <Button type="submit" disabled={pending} loading={pending}>{pending ? "Saving…" : "Create"}</Button>
     </form>
   );
 }

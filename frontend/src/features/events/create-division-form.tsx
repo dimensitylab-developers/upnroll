@@ -27,7 +27,7 @@ export function CreateDivisionForm({ eventId }: { eventId: string }) {
         <Label htmlFor="capacity" className="mb-1.5 block">Capacity</Label>
         <Input id="capacity" name="capacity" type="number" min={1} required />
       </div>
-      <Button type="submit" className="sm:col-span-2 self-end" disabled={pending}>
+      <Button type="submit" className="sm:col-span-2 self-end" disabled={pending} loading={pending}>
         {pending ? "Creating…" : "Create division"}
       </Button>
     </form>

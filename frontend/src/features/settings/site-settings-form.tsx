@@ -45,7 +45,7 @@ export function SiteSettingsForm({
       </div>
       {state.error && <p className="text-sm text-destructive">{state.error}</p>}
       {state.ok && <p className="text-sm text-brand-cyan">Saved. Public footer will pick this up.</p>}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending} loading={pending}>
         {pending ? "Saving…" : "Save contact settings"}
       </Button>
     </form>

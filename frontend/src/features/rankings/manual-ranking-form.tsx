@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { upsertManualRankingAction, type RankingActionState } from "./actions";
+import { Button } from "@/components/ui/button";
 
 const initialState: RankingActionState = {};
 
@@ -49,13 +50,14 @@ export function ManualRankingForm() {
         <input type="checkbox" name="published" value="yes" defaultChecked />
         Published on public rankings
       </label>
-      <button
+      <Button
         type="submit"
         disabled={pending}
-        className="inline-flex min-h-10 border-2 border-black bg-brand-red px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white shadow-[4px_4px_0_0_#000] disabled:opacity-50"
+        loading={pending}
+        className="inline-flex min-h-10 border-2 border-black bg-brand-red px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white shadow-[4px_4px_0_0_#000]"
       >
         {pending ? "Saving…" : "Save ranking"}
-      </button>
+      </Button>
       {state.error && <p className="text-sm text-brand-red">{state.error}</p>}
       {state.message && <p className="text-sm text-muted-foreground">{state.message}</p>}
     </form>

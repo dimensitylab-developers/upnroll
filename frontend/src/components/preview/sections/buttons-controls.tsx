@@ -40,7 +40,7 @@ export function ButtonsControls() {
                 setLoading(true);
                 setTimeout(() => setLoading(false), 1500);
               }}
-              disabled={loading}
+              disabled={loading} loading={loading}
             >
               {loading && <Loader2 className="size-4 animate-spin" />}
               {loading ? "Submitting…" : "Loading button"}

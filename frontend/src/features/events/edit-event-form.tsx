@@ -84,7 +84,7 @@ export function EditEventForm({
         </div>
       </div>
       {state.error && <p className="text-sm text-destructive">{state.error}</p>}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending} loading={pending}>
         {pending ? "Saving…" : "Save event details"}
       </Button>
     </form>

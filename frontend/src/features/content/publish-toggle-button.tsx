@@ -14,7 +14,7 @@ export function PublishToggleButton({ entryId, currentState }: { entryId: string
     <form action={formAction}>
       <input type="hidden" name="entryId" value={entryId} />
       <input type="hidden" name="state" value={nextState} />
-      <Button type="submit" size="sm" variant="outline" disabled={pending}>
+      <Button type="submit" size="sm" variant="outline" disabled={pending} loading={pending}>
         {currentState === "PUBLISHED" ? "Unpublish" : "Publish"}
       </Button>
     </form>

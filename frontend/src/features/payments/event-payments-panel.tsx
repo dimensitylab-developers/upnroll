@@ -64,7 +64,7 @@ export function EventPaymentsPanel({
           {optState.error && <p className="text-sm text-destructive">{optState.error}</p>}
           <Button
             type="submit"
-            disabled={creatingOpt}
+            disabled={creatingOpt} loading={creatingOpt}
             className="min-h-11 w-full border-2 border-black shadow-[3px_3px_0_0_#c8102e] sm:w-auto"
           >
             {creatingOpt ? "Saving…" : "Add payment option"}
@@ -118,6 +118,7 @@ export function EventPaymentsPanel({
           <Button
             type="submit"
             disabled={creatingCoupon || options.length === 0}
+            loading={creatingCoupon}
             className="min-h-11 w-full border-2 border-black bg-brand-red text-white shadow-[3px_3px_0_0_#000] sm:col-span-2 sm:w-auto"
           >
             {creatingCoupon ? "Generating…" : "Generate coupon code"}
@@ -206,7 +207,7 @@ function PaymentOptionCard({ eventId, option }: { eventId: string; option: Payme
           Default for new registrations
         </label>
         {state.error && <p className="text-sm text-destructive">{state.error}</p>}
-        <Button type="submit" size="sm" disabled={pending} className="min-h-10 w-full sm:w-auto">
+        <Button type="submit" size="sm" disabled={pending} loading={pending} className="min-h-10 w-full sm:w-auto">
           {pending ? "Saving…" : "Save option"}
         </Button>
       </form>

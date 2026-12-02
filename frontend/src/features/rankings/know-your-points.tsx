@@ -36,7 +36,6 @@ export function KnowYourPoints() {
       className="border-2 border-black bg-white shadow-[5px_5px_0_0_#000]"
     >
       <header className="border-b-2 border-black bg-black px-4 py-3 text-center text-white sm:px-5">
-        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-red">Match points</p>
         <h2
           id="road-to-superfight-heading"
           className="text-display text-2xl font-semibold uppercase leading-none tracking-wide sm:text-3xl"
@@ -84,16 +83,6 @@ export function KnowYourPoints() {
         ))}
       </ul>
 
-      <div className="space-y-2 border-t-2 border-black bg-[#f3efe8] px-4 py-4 text-center text-sm font-semibold leading-relaxed sm:px-6">
-        <p>
-          <span className="text-brand-red">Medals count only</span> in brackets with at least{" "}
-          <span className="text-brand-red">4 athletes</span>.
-        </p>
-        <p className="text-xs font-medium text-black/70 sm:text-sm">
-          Both semi-final losers place 3rd: each gets bronze and +2 ranking points. A weight class qualifies for Road
-          to Superfight only with <span className="text-brand-red">8 or more</span> athletes.
-        </p>
-      </div>
     </section>
   );
 }

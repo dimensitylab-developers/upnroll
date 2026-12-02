@@ -64,7 +64,7 @@ export function ScoringRulesForm({ eventId, rules }: { eventId: string; rules: S
       {state.ok && <p className="text-sm text-brand-cyan">Rules saved.</p>}
       <Button
         type="submit"
-        disabled={pending}
+        disabled={pending} loading={pending}
         className="min-h-11 w-full border-2 border-black shadow-[4px_4px_0_0_#c8102e] sm:w-auto"
       >
         {pending ? "Saving…" : "Save scoring rules"}

@@ -22,7 +22,7 @@ export function VerifyForm({ email, from }: { email: string; from?: string }) {
           <Label htmlFor="code" className="mb-1.5 block">Code</Label>
           <Input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" required />
         </div>
-        <Button type="submit" className="w-full" disabled={pending}>
+        <Button type="submit" className="w-full" disabled={pending} loading={pending}>
           {pending ? "Checking…" : "Confirm"}
         </Button>
       </form>

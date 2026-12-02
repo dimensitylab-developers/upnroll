@@ -65,7 +65,7 @@ export function EditContentForm({
         <Textarea id={`body-${entryId}`} name="body" defaultValue={body} required rows={4} />
       </div>
       <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={pending}>
+        <Button type="submit" size="sm" disabled={pending} loading={pending}>
           {pending ? "Saving…" : "Save"}
         </Button>
         <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>

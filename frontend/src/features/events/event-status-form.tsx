@@ -24,7 +24,7 @@ export function EventStatusForm({ eventId, currentStatus }: { eventId: string; c
           ))}
         </SelectContent>
       </Select>
-      <Button type="submit" size="sm" disabled={pending}>{pending ? "Saving…" : "Update status"}</Button>
+      <Button type="submit" size="sm" disabled={pending} loading={pending}>{pending ? "Saving…" : "Update status"}</Button>
       {state.error && <p className="text-sm text-primary">{state.error}</p>}
     </form>
   );
