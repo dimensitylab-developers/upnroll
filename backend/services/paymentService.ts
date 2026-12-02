@@ -322,12 +322,19 @@ export async function listPaymentQueue(
 
   const needle = filters.q?.trim();
   if (needle) {
-    const emailMatches = await User.find({ email: { $regex: needle, $options: "i" } })
-      .select("_id")
-      .lean();
-    const matchedUserIds = emailMatches.map((u) => u._id);
+    const re = { $regex: needle, $options: "i" };
+    const [emailMatches, nameMatches] = await Promise.all([
+      User.find({ email: re }).select("_id").limit(100).lean(),
+      FighterProfile.find({ displayName: re }).select("userId").limit(100).lean(),
+    ]);
+    const matchedUserIds = [
+      ...new Set([
+        ...emailMatches.map((u) => String(u._id)),
+        ...nameMatches.map((p) => String(p.userId)),
+      ]),
+    ].map((id) => requireObjectId(id, "user"));
     query.$or = [
-      { submittedUtr: { $regex: needle, $options: "i" } },
+      { submittedUtr: re },
       ...(matchedUserIds.length > 0 ? [{ userId: { $in: matchedUserIds } }] : []),
     ];
   }
@@ -336,11 +343,18 @@ export async function listPaymentQueue(
   const rows = await PaymentSubmission.find(query).sort({ createdAt: -1 }).limit(limit).lean();
   const userIds = [...new Set(rows.map((s) => String(s.userId)))];
   const eventIds = [...new Set(rows.map((s) => String(s.eventId)))];
-  const [users, events] = await Promise.all([
+  const [users, events, profiles] = await Promise.all([
     User.find({ _id: { $in: userIds } }).select("email").lean(),
     Event.find({ _id: { $in: eventIds } }).select("name paymentInstructions.currency").lean(),
+    FighterProfile.find({ userId: { $in: userIds } }).select("userId displayName").lean(),
   ]);
-  const userById = new Map(users.map((u) => [String(u._id), { email: u.email }]));
+  const nameByUserId = new Map(profiles.map((p) => [String(p.userId), p.displayName?.trim() || ""]));
+  const userById = new Map(
+    users.map((u) => [
+      String(u._id),
+      { email: u.email, displayName: nameByUserId.get(String(u._id)) || "" },
+    ])
+  );
   const eventById = new Map(
     events.map((e) => [
       String(e._id),

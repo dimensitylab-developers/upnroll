@@ -44,13 +44,14 @@ export default async function ClaimTransferPage({ params }: { params: Promise<{ 
     nationality: profile?.nationality ?? "",
     cityState: profile?.cityState ?? "",
     emergencyContactName: profile?.emergencyContactName ?? "",
+    emergencyContactMobile: profile?.emergencyContactMobile ?? "",
     emergencyRelationship: profile?.emergencyRelationship ?? "",
     bloodGroup: profile?.bloodGroup ?? "",
     instagramHandle: profile?.instagramHandle ?? "",
     academy: profile?.academy ?? "",
     headCoach: profile?.headCoach ?? "",
     beltRank: profile?.beltRank ?? "",
-    yearsTraining: profile?.yearsTraining ? String(profile.yearsTraining) : "",
+    yearsTraining: profile ? String(profile.yearsTraining ?? 0) : "",
     pastRecord: profile?.pastRecord ?? "",
     weightDivision: normalizeWeightBand(profile?.weightDivision ?? "", profile?.gender ?? ""),
     heardAbout: profile?.heardAbout ?? "",
@@ -59,7 +60,7 @@ export default async function ClaimTransferPage({ params }: { params: Promise<{ 
     hasAllergies: profile ? yesNo(Boolean(profile.hasAllergies)) : "",
     allergiesDetail: profile?.allergiesDetail ?? "",
     takingMedication: profile ? yesNo(Boolean(profile.takingMedication)) : "",
-    medicallyFit: profile?.medicallyFit ? "yes" : "",
+    medicallyFit: profile ? yesNo(Boolean(profile.medicallyFit)) : "",
   };
 
   return (

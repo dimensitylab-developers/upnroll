@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 /** Session/DB-bound route  allow blocking navigation under Cache Components. */
 export const instant = false;
 
-export const metadata: Metadata = { title: "Desk" };
+export const metadata: Metadata = { title: "Dashboard" };
 
 function statusLabel(status: string) {
   return status.replaceAll("_", " ");

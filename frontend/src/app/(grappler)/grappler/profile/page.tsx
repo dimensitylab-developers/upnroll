@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { actorFromSession, getSession } from "@/server/auth/session";
 import { getFighterProfile } from "@/server/services/fighterService";
 import { ProfileForm } from "@/features/profile/profile-form";
 import type { GrapplerDefaults } from "@/features/fighters/grappler-form";
 import { normalizeWeightBand } from "@/features/fighters/weight-bands";
+import { WhatsAppCommunityInvite } from "@/features/payments/whatsapp-community-invite";
 
 /** Session/DB-bound route  allow blocking navigation under Cache Components. */
 export const instant = false;
@@ -29,6 +31,7 @@ export default async function FighterProfilePage() {
     nationality: profile?.nationality ?? "",
     cityState: profile?.cityState ?? "",
     emergencyContactName: profile?.emergencyContactName ?? "",
+    emergencyContactMobile: profile?.emergencyContactMobile ?? "",
     emergencyRelationship: profile?.emergencyRelationship ?? "",
     bloodGroup: profile?.bloodGroup ?? "",
     instagramHandle: profile?.instagramHandle ?? "",
@@ -53,16 +56,21 @@ export default async function FighterProfilePage() {
       <p className="text-sm text-muted-foreground mb-6">
         Belt, years training, academy, and coach are what the seeding board reads. Identity proof and medical answers stay off public pages. Organizers see the full form in the admin panel.
       </p>
-      <ProfileForm
-        defaults={defaults}
-        hasPhoto={Boolean(profile?.photoKey)}
-        photoVersion={imageVersion}
-        hasAadhaarImage={Boolean(profile?.aadhaarImageKey)}
-        aadhaarImageVersion={imageVersion}
-        hasParentalConsentImage={Boolean(profile?.parentalConsentImageKey)}
-        parentalConsentImageVersion={imageVersion}
-        waiverAcceptedAt={profile?.waiverAcceptedAt ? new Date(profile.waiverAcceptedAt).toISOString() : null}
-      />
+      <Suspense fallback={null}>
+        <WhatsAppCommunityInvite storageKey="upnroll-wa-invite:profile" autoOpen={false} />
+      </Suspense>
+      <div className="mt-6">
+        <ProfileForm
+          defaults={defaults}
+          hasPhoto={Boolean(profile?.photoKey)}
+          photoVersion={imageVersion}
+          hasAadhaarImage={Boolean(profile?.aadhaarImageKey)}
+          aadhaarImageVersion={imageVersion}
+          hasParentalConsentImage={Boolean(profile?.parentalConsentImageKey)}
+          parentalConsentImageVersion={imageVersion}
+          waiverAcceptedAt={profile?.waiverAcceptedAt ? new Date(profile.waiverAcceptedAt).toISOString() : null}
+        />
+      </div>
     </div>
   );
 }

@@ -26,8 +26,8 @@ export default async function AdminRankingsPage() {
       <div>
         <h1 className="text-display mb-2 text-2xl font-semibold">Rankings</h1>
         <p className="text-sm text-muted-foreground">
-          Public board prefers published manual numbers. Super Fight assignment stays a house decision.
-          Bracket recalculation still updates win/loss/points records for reference.
+          Public board prefers published manual numbers. Computed records use placement points (Gold +5 / Silver +3 /
+          Bronze +2 / competed +1) per division and weight class. Superfight top 2 still need organiser confirmation.
         </p>
       </div>
 
@@ -64,19 +64,25 @@ export default async function AdminRankingsPage() {
               <TableRow>
                 <TableHead>Rank</TableHead>
                 <TableHead>Grappler</TableHead>
+                <TableHead>Class</TableHead>
                 <TableHead>Record</TableHead>
                 <TableHead>Points</TableHead>
+                <TableHead>Best 2</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rankings.map((r) => (
-                <TableRow key={r.slug ?? r.rank}>
+                <TableRow key={`${r.slug ?? r.rank}-${r.gender}-${r.weightBand}-${r.experienceLevel}`}>
                   <TableCell>#{r.rank}</TableCell>
                   <TableCell>{r.displayName}</TableCell>
+                  <TableCell className="text-xs uppercase tracking-wide text-muted-foreground">
+                    {[r.gender, r.weightBand, r.experienceLevel].filter(Boolean).join(" · ") || "—"}
+                  </TableCell>
                   <TableCell>
                     {r.wins}-{r.losses}
                   </TableCell>
                   <TableCell>{r.points}</TableCell>
+                  <TableCell>{r.bestTwoPoints}</TableCell>
                 </TableRow>
               ))}
               {rankings.length === 0 && (

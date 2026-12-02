@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { approvePaymentAction, rejectPaymentAction, type AdminPaymentActionState } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 const initialState: AdminPaymentActionState = {};
 
@@ -24,6 +24,10 @@ export function PaymentReviewDialog({
   const [open, setOpen] = useState(false);
   const [approveState, approveAction, approvePending] = useActionState(approvePaymentAction, initialState);
   const [rejectState, rejectAction, rejectPending] = useActionState(rejectPaymentAction, initialState);
+
+  useEffect(() => {
+    if (approveState.success || rejectState.success) setOpen(false);
+  }, [approveState.success, rejectState.success]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -55,10 +59,10 @@ export function PaymentReviewDialog({
           </div>
         )}
 
-        <form action={approveAction}>
+        <form action={approveAction} className="space-y-2">
           <input type="hidden" name="paymentId" value={paymentId} />
-          {approveState.error && <p className="text-sm text-primary mb-2">{approveState.error}</p>}
-          <Button type="submit" className="w-full" disabled={approvePending}>
+          {approveState.error && <p className="text-sm text-primary">{approveState.error}</p>}
+          <Button type="submit" className="w-full" disabled={approvePending || rejectPending}>
             {approvePending ? "Approving…" : "Approve"}
           </Button>
         </form>
@@ -67,11 +71,9 @@ export function PaymentReviewDialog({
           <input type="hidden" name="paymentId" value={paymentId} />
           <Textarea name="note" placeholder="Reason for rejection (required)" required />
           {rejectState.error && <p className="text-sm text-primary">{rejectState.error}</p>}
-          <DialogFooter>
-            <Button type="submit" variant="destructive" className="w-full" disabled={rejectPending}>
-              {rejectPending ? "Rejecting…" : "Reject"}
-            </Button>
-          </DialogFooter>
+          <Button type="submit" variant="destructive" className="w-full" disabled={rejectPending || approvePending}>
+            {rejectPending ? "Rejecting…" : "Reject"}
+          </Button>
         </form>
       </DialogContent>
     </Dialog>

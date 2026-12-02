@@ -69,8 +69,8 @@ export function PaymentsFilters({
       <Input
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Search email or UTR…"
-        aria-label="Search payments by email or UTR"
+        placeholder="Search name, email, or UTR…"
+        aria-label="Search payments by name, email, or UTR"
         className={fieldClass}
         autoComplete="off"
       />

@@ -12,6 +12,7 @@ import { ACTIVE_REGISTRATION_STATUSES } from "@/server/services/registrationStat
 import { ConflictError, toAppError } from "@/server/http/errors";
 import { createRegistrationSchema } from "./schemas";
 import {
+  grapplerDefaultsFromForm,
   grapplerDetailsSchema,
   grapplerFieldIssues,
   grapplerFromForm,
@@ -28,9 +29,19 @@ import {
 export type RegistrationActionState = {
   error?: string;
   fieldErrors?: Record<string, string[] | undefined>;
+  values?: ReturnType<typeof grapplerDefaultsFromForm>;
+  formKey?: string;
   /** Client navigates here  avoid redirect() after updateTag with useActionState. */
   redirectTo?: string;
 };
+
+function keepForm(formData: FormData, patch: RegistrationActionState): RegistrationActionState {
+  return {
+    ...patch,
+    values: grapplerDefaultsFromForm(formData),
+    formKey: `registration-${Date.now()}`,
+  };
+}
 
 function paymentPath(registrationId: string) {
   return `/grappler/registrations/${registrationId}/payment`;
@@ -60,25 +71,27 @@ export async function createRegistrationAction(
     agreement: formData.get("agreement"),
   });
   if (!registrationParsed.success) {
-    return { error: registrationParsed.error.issues[0]?.message ?? "Select a division." };
+    return keepForm(formData, {
+      error: registrationParsed.error.issues[0]?.message ?? "Select a division.",
+    });
   }
 
   const grapplerParsed = grapplerDetailsSchema.safeParse(grapplerFromForm(formData));
   if (!grapplerParsed.success) {
-    return { fieldErrors: grapplerParsed.error.flatten().fieldErrors };
+    return keepForm(formData, { fieldErrors: grapplerParsed.error.flatten().fieldErrors });
   }
   const minor = isMinorAge(grapplerParsed.data.age);
   const issues = grapplerFieldIssues(
     { ...grapplerParsed.data, parentalConsent: String(formData.get("parentalConsent") ?? "") },
     { requireParentalConsent: minor }
   );
-  if (Object.keys(issues).length > 0) return { fieldErrors: issues };
+  if (Object.keys(issues).length > 0) return keepForm(formData, { fieldErrors: issues });
 
   const aadhaar = await readAadhaarImage(formData.get("aadhaarImage"));
-  if ("error" in aadhaar) return { error: aadhaar.error };
+  if ("error" in aadhaar) return keepForm(formData, { error: aadhaar.error });
 
   const parentalConsent = await readParentalConsentImage(formData.get("parentalConsentImage"));
-  if ("error" in parentalConsent) return { error: parentalConsent.error };
+  if ("error" in parentalConsent) return keepForm(formData, { error: parentalConsent.error });
 
   const divisionId = registrationParsed.data.divisionId;
 
@@ -87,16 +100,16 @@ export async function createRegistrationAction(
       .select("aadhaarImageKey parentalConsentImageKey")
       .lean();
     if ("empty" in aadhaar && !existing?.aadhaarImageKey) {
-      return {
+      return keepForm(formData, {
         error: "Add an identity proof image.",
         fieldErrors: { aadhaarImage: ["Add an identity proof image."] },
-      };
+      });
     }
     if (minor && "empty" in parentalConsent && !existing?.parentalConsentImageKey) {
-      return {
+      return keepForm(formData, {
         error: "Upload a signed parental consent form.",
         fieldErrors: { parentalConsentImage: ["Upload a signed parental consent form."] },
-      };
+      });
     }
     const aadhaarImageKey =
       "bytes" in aadhaar
@@ -134,7 +147,7 @@ export async function createRegistrationAction(
       const existingId = await existingActiveRegistrationId(actor.userId, divisionId);
       if (existingId) return { redirectTo: paymentPath(existingId) };
     }
-    return { error: toAppError(err).message };
+    return keepForm(formData, { error: toAppError(err).message });
   }
 }
 

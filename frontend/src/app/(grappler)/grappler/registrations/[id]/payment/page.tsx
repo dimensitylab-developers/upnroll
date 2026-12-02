@@ -101,7 +101,7 @@ export default async function RegistrationPaymentPage({ params }: { params: Prom
             <p className="text-xs text-muted-foreground">
               Payment received for review. An organizer will review your UPI submission before your place is confirmed.
             </p>
-            <WhatsAppCommunityInvite storageKey={`upnroll-wa-invite:${id}`} autoOpen />
+            <WhatsAppCommunityInvite storageKey={`upnroll-wa-invite:${id}`} autoOpen required />
           </div>
         ) : registration.status === "CONFIRMED" ? (
           <div className="space-y-2 text-center">
@@ -109,7 +109,7 @@ export default async function RegistrationPaymentPage({ params }: { params: Prom
             <p className="text-xs text-muted-foreground">
               Your place is confirmed. Payment approved and your registration is locked for this event.
             </p>
-            <WhatsAppCommunityInvite storageKey={`upnroll-wa-invite:${id}`} autoOpen />
+            <WhatsAppCommunityInvite storageKey={`upnroll-wa-invite:${id}`} autoOpen required />
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">No action available for this registration&apos;s current status.</p>

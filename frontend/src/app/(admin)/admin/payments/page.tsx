@@ -187,7 +187,16 @@ export default async function AdminPaymentsPage({
                     <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                       {formatQueueDate(when)}
                     </TableCell>
-                    <TableCell className="max-w-[220px] truncate">{p.user?.email ?? "Unknown"}</TableCell>
+                    <TableCell className="max-w-[220px]">
+                      <span className="block truncate font-medium">
+                        {(p.user as { displayName?: string } | null)?.displayName?.trim() ||
+                          p.user?.email ||
+                          "Unknown"}
+                      </span>
+                      {(p.user as { displayName?: string } | null)?.displayName?.trim() && p.user?.email ? (
+                        <span className="block truncate text-xs text-muted-foreground">{p.user.email}</span>
+                      ) : null}
+                    </TableCell>
                     <TableCell className="max-w-[260px]">
                       {p.eventId ? (
                         <Link
@@ -223,7 +232,11 @@ export default async function AdminPaymentsPage({
                       {p.status === "PENDING_REVIEW" ? (
                         <PaymentReviewDialog
                           paymentId={p.id}
-                          fighterLabel={p.user?.email ?? "Unknown"}
+                          fighterLabel={
+                            (p.user as { displayName?: string } | null)?.displayName?.trim() ||
+                            p.user?.email ||
+                            "Unknown"
+                          }
                           utr={p.submittedUtr}
                           duplicateUtr={p.duplicateUtr}
                           hasScreenshot={Boolean(p.screenshotStorageKey)}

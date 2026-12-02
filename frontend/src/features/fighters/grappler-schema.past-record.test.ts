@@ -10,6 +10,7 @@ const base = {
   nationality: "Indian",
   cityState: "Mumbai, MH",
   emergencyContactName: "Prakash",
+  emergencyContactMobile: "9876543211",
   emergencyRelationship: "Father",
   bloodGroup: "O+",
   instagramHandle: "rohan",
@@ -26,7 +27,8 @@ const base = {
 };
 
 describe("pastRecord format", () => {
-  it("accepts wins-losses numbers like 0-1", () => {
+  it("accepts wins-only or wins-losses numbers", () => {
+    expect(grapplerDetailsSchema.safeParse({ ...base, pastRecord: "3" }).success).toBe(true);
     expect(grapplerDetailsSchema.safeParse({ ...base, pastRecord: "0-1" }).success).toBe(true);
     expect(grapplerDetailsSchema.safeParse({ ...base, pastRecord: "12-4" }).success).toBe(true);
   });

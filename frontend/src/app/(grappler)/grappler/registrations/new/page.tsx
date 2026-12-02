@@ -31,19 +31,20 @@ export default async function NewRegistrationPage({
   const defaults: GrapplerDefaults = {
     displayName: profile?.displayName ?? "",
     dateOfBirth: profile?.dateOfBirth ?? "",
-    age: profile?.age ? String(profile.age) : "",
+    age: profile ? String(profile.age ?? "") : "",
     gender: profile?.gender ?? "",
     mobile: profile?.mobile ?? "",
     nationality: profile?.nationality ?? "",
     cityState: profile?.cityState ?? "",
     emergencyContactName: profile?.emergencyContactName ?? "",
+    emergencyContactMobile: profile?.emergencyContactMobile ?? "",
     emergencyRelationship: profile?.emergencyRelationship ?? "",
     bloodGroup: profile?.bloodGroup ?? "",
     instagramHandle: profile?.instagramHandle ?? "",
     academy: profile?.academy ?? "",
     headCoach: profile?.headCoach ?? "",
     beltRank: profile?.beltRank ?? "",
-    yearsTraining: profile?.yearsTraining ? String(profile.yearsTraining) : "",
+    yearsTraining: profile ? String(profile.yearsTraining ?? 0) : "",
     pastRecord: profile?.pastRecord ?? "",
     weightDivision: normalizeWeightBand(profile?.weightDivision ?? "", profile?.gender ?? ""),
     heardAbout: profile?.heardAbout ?? "",
@@ -52,7 +53,7 @@ export default async function NewRegistrationPage({
     hasAllergies: profile ? yesNo(Boolean(profile.hasAllergies)) : "",
     allergiesDetail: profile?.allergiesDetail ?? "",
     takingMedication: profile ? yesNo(Boolean(profile.takingMedication)) : "",
-    medicallyFit: profile?.medicallyFit ? "yes" : "",
+    medicallyFit: profile ? yesNo(Boolean(profile.medicallyFit)) : "",
   };
 
   return (
@@ -73,6 +74,7 @@ export default async function NewRegistrationPage({
               ? division.experienceLevel
               : "",
           gender: division.gender === "MALE" || division.gender === "FEMALE" ? division.gender : "",
+          weightBand: division.weightBand ?? "",
         }))}
         defaults={defaults}
         hasAadhaarImage={Boolean(profile?.aadhaarImageKey)}

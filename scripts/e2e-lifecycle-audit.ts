@@ -107,6 +107,7 @@ async function ensureFighter(email: string, displayName: string, mobile: string)
   profile.aadhaar = "123412341234";
   profile.cityState = "Mumbai, MH";
   profile.emergencyContactName = "E2E Contact";
+  profile.emergencyContactMobile = "9876500111";
   profile.emergencyRelationship = "Friend";
   profile.bloodGroup = "O+";
   profile.academy = "E2E Academy";
@@ -374,15 +375,45 @@ async function main() {
   if (latest?.calculationVersion) version = latest.calculationVersion + 1;
   if (winnerReg) {
     await RankingRecord.findOneAndUpdate(
-      { userId: winnerReg.userId, scope: "GLOBAL" },
-      { $set: { userId: winnerReg.userId, scope: "GLOBAL", wins: 1, losses: 0, points: 3, calculationVersion: version } },
+      { userId: winnerReg.userId, gender: "", weightBand: "", experienceLevel: "" },
+      {
+        $set: {
+          userId: winnerReg.userId,
+          scope: "DIVISION_WEIGHT",
+          gender: "",
+          weightBand: "",
+          experienceLevel: "",
+          wins: 1,
+          losses: 0,
+          points: 1,
+          bestTwoPoints: 1,
+          eventCount: 1,
+          calculationVersion: version,
+          computedAt: new Date(),
+        },
+      },
       { upsert: true }
     );
   }
   if (loserReg) {
     await RankingRecord.findOneAndUpdate(
-      { userId: loserReg.userId, scope: "GLOBAL" },
-      { $set: { userId: loserReg.userId, scope: "GLOBAL", wins: 0, losses: 1, points: 0, calculationVersion: version } },
+      { userId: loserReg.userId, gender: "", weightBand: "", experienceLevel: "" },
+      {
+        $set: {
+          userId: loserReg.userId,
+          scope: "DIVISION_WEIGHT",
+          gender: "",
+          weightBand: "",
+          experienceLevel: "",
+          wins: 0,
+          losses: 1,
+          points: 1,
+          bestTwoPoints: 1,
+          eventCount: 1,
+          calculationVersion: version,
+          computedAt: new Date(),
+        },
+      },
       { upsert: true }
     );
   }

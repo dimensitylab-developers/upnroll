@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
-  { href: "/grappler/dashboard", label: "Desk" },
+  { href: "/grappler/dashboard", label: "Dashboard" },
   { href: "/grappler/profile", label: "Profile" },
   { href: "/grappler/registrations", label: "Events" },
   { href: "/grappler/matches", label: "Matches" },

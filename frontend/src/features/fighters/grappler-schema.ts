@@ -14,7 +14,8 @@ export const grapplerDetailsSchema = z.object({
   mobile: z.string().trim().min(8, "Enter a mobile number.").max(20),
   nationality: z.string().trim().min(2, "Enter your nationality.").max(60),
   cityState: z.string().trim().min(2, "Enter your city and state.").max(80),
-  emergencyContactName: z.string().trim().min(2, "Enter an emergency contact.").max(80),
+  emergencyContactName: z.string().trim().min(2, "Enter an emergency contact name.").max(80),
+  emergencyContactMobile: z.string().trim().min(8, "Enter an emergency contact number.").max(20),
   emergencyRelationship: z.string().trim().max(40).default(""),
   bloodGroup: z.string().trim().min(1, "Enter your blood group.").max(8),
   instagramHandle: z
@@ -31,9 +32,9 @@ export const grapplerDetailsSchema = z.object({
   pastRecord: z
     .string()
     .trim()
-    .min(1, "Enter your past record as wins-losses (e.g. 0-1).")
-    .regex(/^\d{1,3}\s*-\s*\d{1,3}$/, "Use numbers only in wins-losses format, e.g. 0-1."),
-  weightDivision: z.string().trim().min(1, "Enter your weight division.").max(40),
+    .min(1, "Enter past grappling wins, or wins-losses.")
+    .regex(/^\d{1,3}(\s*-\s*\d{1,3})?$/, "Enter a number (e.g. 3) or wins-losses (e.g. 0-1)."),
+  weightDivision: z.string().trim().min(1, "Select your weight class.").max(40),
   heardAbout: z.string().trim().min(2, "Tell us how you heard about Up ’n Roll.").max(120),
   hasMedicalCondition: yesNo,
   medicalConditionDetail: z.string().trim().max(300).optional().default(""),
@@ -143,6 +144,7 @@ export function grapplerFromForm(formData: FormData) {
     nationality: formData.get("nationality"),
     cityState: formData.get("cityState"),
     emergencyContactName: formData.get("emergencyContactName"),
+    emergencyContactMobile: formData.get("emergencyContactMobile"),
     emergencyRelationship: formData.get("emergencyRelationship") ?? "",
     bloodGroup: formData.get("bloodGroup") ?? "",
     instagramHandle: formData.get("instagramHandle") ?? "",
@@ -162,11 +164,46 @@ export function grapplerFromForm(formData: FormData) {
   };
 }
 
-/** Wins from a wins-losses past record like "0-1" or "12-4". */
+/** Snapshot form strings so a failed save can re-fill the same fields (React resets forms after actions). */
+export function grapplerDefaultsFromForm(formData: FormData) {
+  const raw = grapplerFromForm(formData);
+  return {
+    displayName: String(raw.displayName ?? ""),
+    dateOfBirth: String(raw.dateOfBirth ?? ""),
+    age: String(raw.age ?? ""),
+    gender: String(raw.gender ?? ""),
+    mobile: String(raw.mobile ?? ""),
+    nationality: String(raw.nationality ?? ""),
+    cityState: String(raw.cityState ?? ""),
+    emergencyContactName: String(raw.emergencyContactName ?? ""),
+    emergencyContactMobile: String(raw.emergencyContactMobile ?? ""),
+    emergencyRelationship: String(raw.emergencyRelationship ?? ""),
+    bloodGroup: String(raw.bloodGroup ?? ""),
+    instagramHandle: String(raw.instagramHandle ?? ""),
+    academy: String(raw.academy ?? ""),
+    headCoach: String(raw.headCoach ?? ""),
+    beltRank: String(raw.beltRank ?? ""),
+    yearsTraining: String(raw.yearsTraining ?? ""),
+    pastRecord: String(raw.pastRecord ?? ""),
+    weightDivision: String(raw.weightDivision ?? ""),
+    heardAbout: String(raw.heardAbout ?? ""),
+    hasMedicalCondition: String(raw.hasMedicalCondition ?? ""),
+    medicalConditionDetail: String(raw.medicalConditionDetail ?? ""),
+    hasAllergies: String(raw.hasAllergies ?? ""),
+    allergiesDetail: String(raw.allergiesDetail ?? ""),
+    takingMedication: String(raw.takingMedication ?? ""),
+    medicallyFit: String(raw.medicallyFit ?? ""),
+  };
+}
+
+/** Wins from "3" or wins-losses like "0-1" / "12-4". */
 function careerWinsFromPastRecord(pastRecord: string): number {
-  const match = pastRecord.trim().match(/^(\d{1,3})\s*-\s*\d{1,3}$/);
-  if (!match) return 0;
-  return Math.min(500, Number(match[1]));
+  const trimmed = pastRecord.trim();
+  const wl = trimmed.match(/^(\d{1,3})\s*-\s*\d{1,3}$/);
+  if (wl) return Math.min(500, Number(wl[1]));
+  const winsOnly = trimmed.match(/^(\d{1,3})$/);
+  if (winsOnly) return Math.min(500, Number(winsOnly[1]));
+  return 0;
 }
 
 export function toProfileFields(data: GrapplerDetails) {
@@ -179,6 +216,7 @@ export function toProfileFields(data: GrapplerDetails) {
     nationality: data.nationality,
     cityState: data.cityState,
     emergencyContactName: data.emergencyContactName,
+    emergencyContactMobile: data.emergencyContactMobile,
     emergencyRelationship: data.emergencyRelationship,
     bloodGroup: data.bloodGroup,
     instagramHandle: data.instagramHandle,

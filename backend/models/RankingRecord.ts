@@ -1,21 +1,40 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 
+/**
+ * One row per fighter per ranking scope (gender + weight class + experience level).
+ * Points come from event placements (Gold 5 / Silver 3 / Bronze 2 / competed 1).
+ */
 const rankingRecordSchema = new Schema(
   {
-    userId: { type: Schema.Types.ObjectId, ref: "User", required: true, unique: true },
-    scope: { type: String, enum: ["GLOBAL"], required: true, default: "GLOBAL" },
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    scope: {
+      type: String,
+      enum: ["GLOBAL", "DIVISION_WEIGHT"],
+      required: true,
+      default: "DIVISION_WEIGHT",
+    },
+    gender: { type: String, default: "", trim: true },
+    weightBand: { type: String, default: "", trim: true },
+    experienceLevel: { type: String, default: "", trim: true },
     wins: { type: Number, required: true, default: 0 },
     losses: { type: Number, required: true, default: 0 },
-    // Placeholder points formula pending OD-004 (approved ranking methodology)  not an approved formula.
+    /** Sum of placement points across events in this scope. */
     points: { type: Number, required: true, default: 0 },
+    /** Tie-break: sum of the athlete's best two event scores in this scope. */
+    bestTwoPoints: { type: Number, required: true, default: 0 },
+    eventCount: { type: Number, required: true, default: 0 },
     calculationVersion: { type: Number, required: true, default: 1 },
     computedAt: { type: Date, required: true, default: Date.now },
   },
   { timestamps: true }
 );
 
-// rankingService.listPublicRankings sorts by { points: -1, wins: -1 } on every load.
-rankingRecordSchema.index({ points: -1, wins: -1 });
+rankingRecordSchema.index(
+  { userId: 1, gender: 1, weightBand: 1, experienceLevel: 1 },
+  { unique: true }
+);
+rankingRecordSchema.index({ gender: 1, weightBand: 1, experienceLevel: 1, points: -1, bestTwoPoints: -1, wins: -1 });
+rankingRecordSchema.index({ points: -1, bestTwoPoints: -1, wins: -1 });
 
 export type RankingRecordDoc = InferSchemaType<typeof rankingRecordSchema>;
 

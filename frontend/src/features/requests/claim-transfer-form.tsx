@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { claimTeammateTransferAction, type ClaimTransferActionState } from "./actions";
 import { GrapplerForm, type GrapplerDefaults } from "@/features/fighters/grappler-form";
+import { normalizeWeightBand } from "@/features/fighters/weight-bands";
 import { SectionBanner } from "@/components/home/section-banner";
 
 const initialState: ClaimTransferActionState = {};
@@ -59,6 +60,14 @@ export function ClaimTransferForm({
         <section className="space-y-3">
           <SectionBanner>Transfer seat</SectionBanner>
           <input type="hidden" name="token" value={token} />
+          <input
+            type="hidden"
+            name="weightDivision"
+            value={
+              normalizeWeightBand(divisionName, defaults.gender) ||
+              defaults.weightDivision
+            }
+          />
           <p className="text-sm text-muted-foreground">
             Taking seat: <span className="font-semibold text-foreground">{eventName}</span>
             {" · "}

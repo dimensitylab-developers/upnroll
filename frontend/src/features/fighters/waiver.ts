@@ -14,8 +14,8 @@ export const WAIVER_CLAUSES = [
   "If the organisers give out rashguards or gear, I have no problem wearing them and competing.",
   "Full refunds are not available for cancellations. However, you may transfer your spot to a friend. A 50% cancellation fee may apply if you cancel within one month of the event. Any approved refund will be processed manually by the organiser. No refund will be initiated on the day of the event, before the fight, or after the fight.",
   "I accept responsibility for medical expenses arising during the event. To the extent permitted by law, the organiser, organisation, venue owners, and sponsors are not responsible for these costs. Personal medical insurance is recommended.",
-  "Superfight eligibility is based on wins and top rankings within the same division. Athletes may switch divisions, but their previous rankings will not carry over. They must establish a new ranking in the new division to qualify for a superfight.",
-  "If an athlete declines, is injured, or cannot make weight before the superfight, the fight is offered to the third-best athlete in that weight class.",
+  "Road to Superfight match points are based on ranking within the same division and weight class. Gold awards +5, Silver +3, Bronze +2, and competing without a medal awards +1. Medals only count in brackets with at least 4 athletes. Both semi-final losers place 3rd and each receive bronze (+2). A weight class qualifies for Road to Superfight only with 8 or more athletes; top 2 earn the spot. Athletes may switch divisions, but their previous rankings will not carry over.",
+  "If ranking needs a further break after dual bronze: more match points in the semi-final, then who lasted longer before the loss, then the higher seed. If an athlete declines, is injured, or cannot make weight before the superfight, the fight is offered to the third-best athlete in that weight class.",
   "If I cannot make the weight class I selected on the event day, no money will be refunded, but I may change my weight class.",
   "I have read and understood the rules, the regulations, and this waiver, and I agree to abide by them.",
 ] as const;

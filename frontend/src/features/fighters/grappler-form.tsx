@@ -14,6 +14,9 @@ export type GrapplerFormState = {
   error?: string;
   success?: boolean;
   fieldErrors?: Record<string, string[] | undefined>;
+  /** Re-applied after a failed submit so React’s form reset does not wipe typed fields. */
+  values?: GrapplerDefaults;
+  formKey?: string;
 };
 
 export type GrapplerDefaults = {
@@ -25,6 +28,7 @@ export type GrapplerDefaults = {
   nationality: string;
   cityState: string;
   emergencyContactName: string;
+  emergencyContactMobile: string;
   emergencyRelationship: string;
   bloodGroup: string;
   instagramHandle: string;
@@ -173,8 +177,9 @@ export function GrapplerForm({
   const [aadhaarPreviewUrl, setAadhaarPreviewUrl] = useState<string | null>(null);
   const [consentPreviewUrl, setConsentPreviewUrl] = useState<string | null>(null);
   const [parentalConsentChecked, setParentalConsentChecked] = useState(false);
-  const values = defaults;
+  const values = state.values ?? defaults;
   const errors = state.fieldErrors;
+  const formKey = state.formKey ?? "grappler-form";
   const aadhaarRequired = mode === "event" && !hasAadhaarImage;
   const initialAge = (() => {
     if (values?.dateOfBirth) {
@@ -186,6 +191,11 @@ export function GrapplerForm({
   const [age, setAge] = useState(initialAge);
   const [gender, setGender] = useState(values?.gender ?? "");
   const weightBands = weightBandsForGender(gender);
+
+  useEffect(() => {
+    setAge(initialAge);
+    setGender(values?.gender ?? "");
+  }, [formKey, initialAge, values?.gender]);
   const showParentalConsent = isMinorAge(Number(age));
   const parentalConsentRequired = showParentalConsent && !hasParentalConsentImage;
 
@@ -237,7 +247,7 @@ export function GrapplerForm({
   }, [fieldErrorCount, errors]);
 
   return (
-    <form id={id} action={formAction} className="min-w-0 space-y-8">
+    <form key={formKey} id={id} action={formAction} className="min-w-0 space-y-8">
       {state.error && <p className="text-sm text-primary">{state.error}</p>}
       {state.success && (
         <p className="border-2 border-black bg-white px-3 py-2 text-sm font-semibold text-brand-cyan shadow-[3px_3px_0_0_#000]">
@@ -311,6 +321,14 @@ export function GrapplerForm({
             <TextField label="Nationality" name="nationality" errors={errors} defaultValue={values?.nationality} autoComplete="country-name" />
             <TextField label="State" name="cityState" errors={errors} defaultValue={values?.cityState} />
             <TextField label="Emergency contact name" name="emergencyContactName" errors={errors} defaultValue={values?.emergencyContactName} />
+            <TextField
+              label="Emergency contact number"
+              name="emergencyContactMobile"
+              type="tel"
+              errors={errors}
+              defaultValue={values?.emergencyContactMobile}
+              autoComplete="tel"
+            />
             <TextField label="Blood group" name="bloodGroup" errors={errors} defaultValue={values?.bloodGroup} />
             <TextField
               label="Instagram ID"
@@ -435,38 +453,38 @@ export function GrapplerForm({
             name="pastRecord"
             errors={errors}
             defaultValue={values?.pastRecord}
-            placeholder="0-1"
             inputMode="numeric"
-            pattern="\d{1,3}\s*-\s*\d{1,3}"
             maxLength={7}
-            hint="Numbers only as wins-losses, e.g. 0-1."
+            hint="Wins only, or wins-losses (numbers)."
           />
-          <div>
-            <Label htmlFor="weightDivision" className="mb-1.5 block">
-              Weight division
-            </Label>
-            <select
-              key={gender || "weight"}
-              id="weightDivision"
-              name="weightDivision"
-              required
-              defaultValue={(() => {
-                const band = normalizeWeightBand(values?.weightDivision ?? "", gender);
-                return band && (weightBands as readonly string[]).includes(band) ? band : "";
-              })()}
-              className="flex h-10 w-full rounded-none border-2 border-black bg-white px-3 py-2 text-sm"
-            >
-              <option value="" disabled>
-                {gender ? "Select weight class" : "Select gender first"}
-              </option>
-              {weightBands.map((band) => (
-                <option key={band} value={band}>
-                  {band}
+          {mode === "profile" ? (
+            <div>
+              <Label htmlFor="weightDivision" className="mb-1.5 block">
+                Weight class
+              </Label>
+              <select
+                key={gender || "weight"}
+                id="weightDivision"
+                name="weightDivision"
+                required
+                defaultValue={(() => {
+                  const band = normalizeWeightBand(values?.weightDivision ?? "", gender);
+                  return band && (weightBands as readonly string[]).includes(band) ? band : "";
+                })()}
+                className="flex h-10 w-full rounded-none border-2 border-black bg-white px-3 py-2 text-sm"
+              >
+                <option value="" disabled>
+                  {gender ? "Select weight class" : "Select gender first"}
                 </option>
-              ))}
-            </select>
-            <FieldError name="weightDivision" errors={errors} />
-          </div>
+                {weightBands.map((band) => (
+                  <option key={band} value={band}>
+                    {band}
+                  </option>
+                ))}
+              </select>
+              <FieldError name="weightDivision" errors={errors} />
+            </div>
+          ) : null}
           <TextField label="How did you hear about Up ’n Roll?" name="heardAbout" errors={errors} defaultValue={values?.heardAbout} />
         </div>
       </section>
