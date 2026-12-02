@@ -127,8 +127,9 @@ function AboutPageStory() {
         <section className="border-2 border-black bg-white p-5 shadow-[6px_6px_0_0_#000] sm:p-6">
           <SectionBanner>The platform</SectionBanner>
           <p className="mt-4 text-sm leading-relaxed sm:text-base">
-            Every grappler deserves a real platform. Compete and earn ranking points for every match,
-            with wins counting the most. The top performers in each division earn their place in the superfight.
+            Every grappler deserves a real platform. Compete and earn ranking points from placements —
+            Gold +5, Silver +3, Bronze +2, competed +1. The top performers in each weight class earn their place in the
+            superfight.
           </p>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
             Registration fees are returned as show money, and superfight winners take a bonus on top. We run Beginner
@@ -189,11 +190,14 @@ function AboutPageStory() {
           <details className="mt-4">
             <summary className="cursor-pointer text-sm font-semibold text-brand-red">Know more</summary>
             <div className="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">
-              <p>Superfight eligibility is based on wins and top rankings within the same division. Athletes may switch divisions, but their previous rankings will not carry over. They must establish a new ranking in the new division to qualify for a superfight.
+              <p>
+                Match points decide rankings and the Road to Superfight. A weight class qualifies only with at least 8
+                athletes; top 2 earn the spot. Athletes may switch divisions, but previous rankings do not carry over.
               </p>
               <p>
-                The further you go in a bracket, the higher you rank, and every win earns you points. If you are knocked
-                out early, you rank lower. Skipping an event can also move you down against athletes who competed.
+                Gold +5, Silver +3, Bronze +2, competed +1. Medals only count in brackets with at least 4 athletes. Both
+                semi-final losers place 3rd and each get bronze. Position scoring like back take stays in the event
+                rules.
               </p>
              </div>
           </details>

@@ -14,23 +14,23 @@ import {
 const STEPS = [
   {
     title: "Enter",
-    body: "Once your registration is confirmed, you appear in your division.",
+    body: "Once your registration is confirmed, you appear in your division and weight class.",
   },
   {
-    title: "Compete",
-    body: "Every match earns ranking points, and wins count the most.",
+    title: "Match points",
+    body: "Gold +5, Silver +3, Bronze +2, competed (no medal) +1. Medals only count in brackets with at least 4 athletes. These points decide rankings and the Road to Superfight.",
   },
   {
-    title: "Rank",
-    body: "Until a match in your division is decided, entries show a dot and 00 points. After that, ranks 1, 2, 3 follow the points.",
+    title: "Bronze",
+    body: "When two athletes lose in the semi-finals, both place 3rd. Each gets the bronze medal and +2 ranking points.",
   },
   {
-    title: "Timing",
-    body: "Timings will determine loser rankings also.",
+    title: "Ties",
+    body: "If needed after that: more match points in the semi-final first, then who lasted longer before the loss, then the higher seed.",
   },
   {
     title: "Superfight",
-    body: "If an athlete declines, is injured, or cannot make weight before the superfight, the fight is offered to the third-best athlete in that weight class.",
+    body: "A weight class qualifies for Road to Superfight only with 8 or more athletes. Top 2 earn the spot. If an athlete declines, is injured, or cannot make weight, the fight is offered to the third-best in that class.",
   },
 ];
 
@@ -50,10 +50,10 @@ export function HowRankingsWork() {
       <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto rounded-none border-2 border-black bg-white p-0 shadow-[8px_8px_0_0_#c8102e] [&>button]:text-white [&>button]:opacity-100">
         <DialogHeader className="border-b-2 border-black bg-black px-6 py-4 text-left text-white">
           <DialogTitle className="text-display text-2xl font-semibold uppercase tracking-wide">
-            How rankings work
+            Road to Superfight
           </DialogTitle>
           <DialogDescription className="text-sm text-white/75">
-            The board fills in by itself. Here is the short version.
+            Match points fill the board. Here is the short version.
           </DialogDescription>
         </DialogHeader>
 
@@ -74,7 +74,8 @@ export function HowRankingsWork() {
         </ol>
 
         <p className="border-t-2 border-black bg-[#f3efe8] px-6 py-3 text-xs leading-relaxed text-black/70">
-          Changing divisions starts a new ranking: earlier results do not carry over.
+          Match scoring for positions (takedown, back take, and the rest) stays in the event rules section. Changing
+          division or weight class starts a new ranking: earlier results do not carry over.
         </p>
 
         <div className="flex justify-end border-t-2 border-black px-6 py-4">

@@ -10,6 +10,8 @@ export type RankingsBoardEntry = {
   wins: number;
   losses: number;
   points: number;
+  bestTwoPoints?: number;
+  superfightEligible?: boolean;
 };
 
 export type RankingsLevel = "BEGINNER" | "INTERMEDIATE";
@@ -57,7 +59,10 @@ function DivisionCard({
   const ranked = entries.some((entry) => entry.wins + entry.losses > 0);
   const rows = [...entries].sort((a, b) =>
     ranked
-      ? b.points - a.points || b.wins - a.wins || a.displayName.localeCompare(b.displayName)
+      ? b.points - a.points ||
+        (b.bestTwoPoints ?? 0) - (a.bestTwoPoints ?? 0) ||
+        b.wins - a.wins ||
+        a.displayName.localeCompare(b.displayName)
       : a.displayName.localeCompare(b.displayName)
   );
 
@@ -95,16 +100,23 @@ function DivisionCard({
                   {ranked ? index + 1 : <span className="size-2.5 rotate-45 bg-brand-red" aria-hidden="true" />}
                 </span>
                 <div className="min-w-0 flex-1">
-                  {entry.slug ? (
-                    <Link
-                      href={`/grapplers/${entry.slug}`}
-                      className="block truncate text-sm font-semibold hover:text-brand-red"
-                    >
-                      {entry.displayName}
-                    </Link>
-                  ) : (
-                    <p className="truncate text-sm font-semibold">{entry.displayName}</p>
-                  )}
+                  <div className="flex min-w-0 items-center gap-2">
+                    {entry.slug ? (
+                      <Link
+                        href={`/grapplers/${entry.slug}`}
+                        className="block truncate text-sm font-semibold hover:text-brand-red"
+                      >
+                        {entry.displayName}
+                      </Link>
+                    ) : (
+                      <p className="truncate text-sm font-semibold">{entry.displayName}</p>
+                    )}
+                    {entry.superfightEligible ? (
+                      <span className="shrink-0 border border-brand-red px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-brand-red">
+                        SF
+                      </span>
+                    ) : null}
+                  </div>
                   {entry.academy ? (
                     <p className="truncate text-[11px] uppercase tracking-wide text-muted-foreground">
                       {entry.academy}

@@ -285,6 +285,13 @@ export async function getFighterForAdmin(actor: Actor, userId: string): Promise<
   return toAdminFighterView(profile, user?.email ?? "");
 }
 
+function bestRankingRow<T extends { points: number; bestTwoPoints?: number; wins: number }>(rows: T[]): T | null {
+  if (rows.length === 0) return null;
+  return [...rows].sort(
+    (a, b) => b.points - a.points || (b.bestTwoPoints ?? 0) - (a.bestTwoPoints ?? 0) || b.wins - a.wins
+  )[0]!;
+}
+
 export async function listPublicFighters() {
   await connectDB();
   const [rows, rankingRows] = await Promise.all([
@@ -292,12 +299,32 @@ export async function listPublicFighters() {
       .sort({ displayName: 1 })
       .select(PUBLIC_FIGHTER_FIELDS)
       .lean(),
-    RankingRecord.find().sort({ points: -1, wins: -1 }).lean(),
+    RankingRecord.find().sort({ points: -1, bestTwoPoints: -1, wins: -1 }).lean(),
   ]);
 
+  const bestByUser = new Map<string, (typeof rankingRows)[number]>();
+  for (const row of rankingRows) {
+    const key = String(row.userId);
+    const current = bestByUser.get(key);
+    if (
+      !current ||
+      row.points > current.points ||
+      (row.points === current.points && (row.bestTwoPoints ?? 0) > (current.bestTwoPoints ?? 0)) ||
+      (row.points === current.points && (row.bestTwoPoints ?? 0) === (current.bestTwoPoints ?? 0) && row.wins > current.wins)
+    ) {
+      bestByUser.set(key, row);
+    }
+  }
+
+  const rankedUsers = [...bestByUser.entries()].sort(
+    (a, b) =>
+      b[1].points - a[1].points ||
+      (b[1].bestTwoPoints ?? 0) - (a[1].bestTwoPoints ?? 0) ||
+      b[1].wins - a[1].wins
+  );
   const rankByUserId = new Map(
-    rankingRows.map((row, index) => [
-      String(row.userId),
+    rankedUsers.map(([userId, row], index) => [
+      userId,
       { wins: row.wins, losses: row.losses, points: row.points, rank: index + 1 },
     ])
   );
@@ -313,17 +340,22 @@ export async function getPublicFighterBySlug(slug: string) {
   const profile = await FighterProfile.findOne({ slug }).select(PUBLIC_FIGHTER_FIELDS).lean();
   if (!profile) throw new NotFoundError("Grappler not found.");
 
-  const [record, ranking] = await Promise.all([
+  const [record, rankingRows] = await Promise.all([
     listPublicMatchHistory(String(profile.userId)),
-    RankingRecord.findOne({ userId: profile.userId }).lean(),
+    RankingRecord.find({ userId: profile.userId }).lean(),
   ]);
+  const ranking = bestRankingRow(rankingRows);
 
   let rank: number | null = null;
   if (ranking) {
     const ahead = await RankingRecord.countDocuments({
+      gender: ranking.gender ?? "",
+      weightBand: ranking.weightBand ?? "",
+      experienceLevel: ranking.experienceLevel ?? "",
       $or: [
         { points: { $gt: ranking.points } },
-        { points: ranking.points, wins: { $gt: ranking.wins } },
+        { points: ranking.points, bestTwoPoints: { $gt: ranking.bestTwoPoints ?? 0 } },
+        { points: ranking.points, bestTwoPoints: ranking.bestTwoPoints ?? 0, wins: { $gt: ranking.wins } },
       ],
     });
     rank = ahead + 1;
