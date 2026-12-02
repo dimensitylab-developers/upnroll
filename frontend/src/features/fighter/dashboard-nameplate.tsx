@@ -59,7 +59,7 @@ export function DashboardNameplate({
 
         <div className="min-w-0 text-center sm:text-left">
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-red sm:text-[11px]">
-            Grappler desk
+            Grappler dashboard
           </p>
           <p className="mt-2 text-sm text-white/55">{greeting}</p>
           <h1 className="text-display mt-1 text-[clamp(1.9rem,5.5vw,3rem)] font-semibold leading-[0.95] tracking-tight text-white">

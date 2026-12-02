@@ -13,7 +13,7 @@ export default async function FighterNotificationsPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <PageBackLink href="/grappler/dashboard" label="Back to desk" />
+      <PageBackLink href="/grappler/dashboard" label="Back to dashboard" />
       <h1 className="text-display text-2xl font-semibold">Notifications</h1>
       {fightSoon ? <FightSoonAlert href={fightSoon.href || "/grappler/matches"} /> : null}
       <FighterNotificationsList
