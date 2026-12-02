@@ -12,7 +12,7 @@ export function TeammateTransferButton({ registrationId }: { registrationId: str
   return (
     <form action={formAction} className="space-y-2">
       <input type="hidden" name="registrationId" value={registrationId} />
-      <Button type="submit" size="sm" variant="outline" disabled={pending}>
+      <Button type="submit" size="sm" variant="outline" disabled={pending} loading={pending}>
         {pending ? "Making the link…" : "Give my spot to a teammate"}
       </Button>
       {state.error && <p className="text-xs text-primary">{state.error}</p>}

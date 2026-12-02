@@ -38,8 +38,15 @@ export function PublishBracketButton({ eventId, bracketId }: { eventId: string; 
           <input type="hidden" name="bracketId" value={bracketId} />
           <AlertDialogFooter>
             <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
-            <AlertDialogAction type="submit" disabled={pending}>
-              {pending ? "Publishing…" : "Publish"}
+            <AlertDialogAction type="submit" disabled={pending} className="inline-flex items-center gap-2">
+              {pending ? (
+                <>
+                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />
+                  Publishing…
+                </>
+              ) : (
+                "Publish"
+              )}
             </AlertDialogAction>
           </AlertDialogFooter>
         </form>

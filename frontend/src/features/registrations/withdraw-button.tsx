@@ -12,7 +12,7 @@ export function WithdrawButton({ registrationId }: { registrationId: string }) {
   return (
     <form action={formAction} className="flex items-center gap-2">
       <input type="hidden" name="registrationId" value={registrationId} />
-      <Button type="submit" size="sm" variant="outline" disabled={pending}>
+      <Button type="submit" size="sm" variant="outline" disabled={pending} loading={pending}>
         {pending ? "Withdrawing…" : "Withdraw"}
       </Button>
       {state.error && <span className="text-xs text-primary">{state.error}</span>}

@@ -604,7 +604,7 @@ export function GrapplerForm({
       {bottom}
 
       <p className="text-xs text-muted-foreground">Incomplete forms are not accepted. Please fill in all required details.</p>
-      <Button type="submit" disabled={pending || submitDisabled}>
+      <Button type="submit" disabled={pending || submitDisabled} loading={pending}>
         {pending ? "Saving…" : submitLabel ?? (mode === "event" ? "Continue to payment" : "Save profile")}
       </Button>
     </form>

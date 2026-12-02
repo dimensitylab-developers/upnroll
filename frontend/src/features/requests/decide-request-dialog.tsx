@@ -26,8 +26,8 @@ export function DecideRequestDialog({ requestId, summary }: { requestId: string;
           {state.error && <p className="text-sm text-primary">{state.error}</p>}
           <Textarea name="note" placeholder="Review note" />
           <DialogFooter className="gap-2">
-            <Button type="submit" name="decision" value="REJECTED" variant="destructive" disabled={pending}>Reject</Button>
-            <Button type="submit" name="decision" value="APPROVED" disabled={pending}>Approve</Button>
+            <Button type="submit" name="decision" value="REJECTED" variant="destructive" disabled={pending} loading={pending}>Reject</Button>
+            <Button type="submit" name="decision" value="APPROVED" disabled={pending} loading={pending}>Approve</Button>
           </DialogFooter>
         </form>
       </DialogContent>

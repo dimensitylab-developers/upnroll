@@ -45,7 +45,7 @@ export function JudgeLoginForm() {
 
       <Button
         type="submit"
-        disabled={pending}
+        disabled={pending} loading={pending}
         className="w-full border-2 border-black bg-black text-white shadow-[4px_4px_0_0_#c8102e] hover:bg-brand-red"
       >
         {pending ? "Signing in…" : "Enter scoring console"}

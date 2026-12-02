@@ -375,7 +375,7 @@ export function ScoringConsole(props: ConsoleProps) {
               type="button"
               size="sm"
               variant="outline"
-              disabled={busy}
+              disabled={busy} loading={busy}
               className="border-2 border-black"
               onClick={() => undoLast(lastReversible.id)}
             >

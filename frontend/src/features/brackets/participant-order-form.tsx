@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowUp, ArrowDown } from "lucide-react";
 
-type Participant = { registrationId: string; displayName: string };
+type Participant = { registrationId: string; displayName: string; academy?: string };
 
 const initialState: BracketActionState = {};
 
@@ -54,9 +54,14 @@ export function ParticipantOrderForm({
       <ol className="space-y-1.5">
         {order.map((p, i) => (
           <li key={p.registrationId} className="flex items-center justify-between manga-panel px-3 py-2 text-sm">
-            <span>
+            <span className="min-w-0">
               <span className="text-muted-foreground mr-2">Seed {i + 1}</span>
               {p.displayName}
+              {p.academy ? (
+                <span className="mt-0.5 block truncate text-[11px] uppercase tracking-wide text-muted-foreground">
+                  {p.academy}
+                </span>
+              ) : null}
             </span>
             <span className="flex gap-1">
               <Button type="button" size="icon" variant="ghost" className="size-6" disabled={i === 0} onClick={() => move(i, -1)}>
@@ -71,7 +76,7 @@ export function ParticipantOrderForm({
       </ol>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" name="mode" value="manual" disabled={pending}>
+        <Button type="submit" name="mode" value="manual" disabled={pending} loading={pending}>
           {pending ? "Generating…" : "Generate from this order"}
         </Button>
         <span className="text-sm text-muted-foreground">or</span>
@@ -83,7 +88,7 @@ export function ParticipantOrderForm({
           className="w-28"
           aria-label="Random seed"
         />
-        <Button type="submit" name="mode" value="random" variant="outline" disabled={pending}>
+        <Button type="submit" name="mode" value="random" variant="outline" disabled={pending} loading={pending}>
           Randomize with this seed
         </Button>
       </div>

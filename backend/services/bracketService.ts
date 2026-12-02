@@ -21,13 +21,19 @@ export async function listEligibleParticipants(actor: Actor, divisionId: string)
   await connectDB();
   const registrations = await Registration.find({ divisionId, status: "CONFIRMED" }).lean();
   const userIds = registrations.map((r) => r.userId);
-  const profiles = await FighterProfile.find({ userId: { $in: userIds } }).select("displayName userId").lean();
+  const profiles = await FighterProfile.find({ userId: { $in: userIds } })
+    .select("displayName userId academy gym")
+    .lean();
   const profileByUserId = new Map(profiles.map((p) => [String(p.userId), p]));
 
-  return registrations.map((r) => ({
-    registrationId: String(r._id),
-    displayName: profileByUserId.get(String(r.userId))?.displayName ?? "Unknown fighter",
-  }));
+  return registrations.map((r) => {
+    const profile = profileByUserId.get(String(r.userId));
+    return {
+      registrationId: String(r._id),
+      displayName: profile?.displayName ?? "Unknown fighter",
+      academy: (profile?.academy?.trim() || profile?.gym?.trim() || "").trim(),
+    };
+  });
 }
 
 async function enrichMatches(matches: LeanMatch[]) {

@@ -33,8 +33,12 @@ export function GoogleSignInLink({
       <a
         href={href}
         onClick={onClick}
-        className="mt-3 flex min-h-12 w-full items-center justify-center border-2 border-black bg-white px-4 py-2.5 text-sm font-semibold uppercase tracking-[0.12em] shadow-[4px_4px_0_0_#000] hover:bg-[#f7f4ef]"
+        aria-busy={pending || undefined}
+        className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 border-2 border-black bg-white px-4 py-2.5 text-sm font-semibold uppercase tracking-[0.12em] shadow-[4px_4px_0_0_#000] hover:bg-[#f7f4ef]"
       >
+        {pending ? (
+          <span className="size-4 animate-spin rounded-full border-2 border-black border-t-transparent" aria-hidden="true" />
+        ) : null}
         {pending ? "Stepping on the mat…" : "Continue with Google"}
       </a>
     </>

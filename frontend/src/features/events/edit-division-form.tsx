@@ -44,7 +44,7 @@ export function EditDivisionForm({
         <Input id={`capacity-${divisionId}`} name="capacity" type="number" min={1} defaultValue={capacity} required />
       </div>
       <div className="flex items-end">
-        <Button type="submit" size="sm" disabled={pending} className="w-full">
+        <Button type="submit" size="sm" disabled={pending} loading={pending} className="w-full">
           {pending ? "…" : "Save"}
         </Button>
       </div>

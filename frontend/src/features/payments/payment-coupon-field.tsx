@@ -72,7 +72,7 @@ export function PaymentCouponField({
               }}
             />
           </div>
-          <Button type="submit" disabled={pending} className="border-2 border-black">
+          <Button type="submit" disabled={pending} loading={pending} className="border-2 border-black">
             {pending ? "Applying…" : "Apply"}
           </Button>
           {state.error && (

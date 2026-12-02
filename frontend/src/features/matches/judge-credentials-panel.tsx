@@ -69,7 +69,7 @@ export function JudgeCredentialsPanel({
           <form action={generate} className="w-full sm:w-auto">
             <input type="hidden" name="eventId" value={eventId} />
             <input type="hidden" name="matchId" value={matchId} />
-            <Button type="submit" size="sm" disabled={busy} className="min-h-10 w-full border-2 border-black sm:w-auto">
+            <Button type="submit" size="sm" disabled={busy} loading={busy} className="min-h-10 w-full border-2 border-black sm:w-auto">
               Generate
             </Button>
           </form>
@@ -83,7 +83,7 @@ export function JudgeCredentialsPanel({
                 type="submit"
                 size="sm"
                 variant="outline"
-                disabled={busy}
+                disabled={busy} loading={busy}
                 className="min-h-10 w-full border-2 border-black sm:w-auto"
               >
                 Regenerate
@@ -92,7 +92,7 @@ export function JudgeCredentialsPanel({
             <form action={revoke} className="w-full sm:w-auto">
               <input type="hidden" name="eventId" value={eventId} />
               <input type="hidden" name="matchId" value={matchId} />
-              <Button type="submit" size="sm" variant="destructive" disabled={busy} className="min-h-10 w-full sm:w-auto">
+              <Button type="submit" size="sm" variant="destructive" disabled={busy} loading={busy} className="min-h-10 w-full sm:w-auto">
                 Revoke
               </Button>
             </form>

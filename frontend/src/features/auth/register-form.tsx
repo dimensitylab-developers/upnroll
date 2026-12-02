@@ -80,7 +80,7 @@ export function RegisterForm({ from }: { from?: string }) {
       <Button
         type="submit"
         className="min-h-12 w-full border-2 border-black bg-brand-red text-sm font-semibold uppercase tracking-[0.14em] text-white shadow-[4px_4px_0_0_#000] hover:bg-brand-red"
-        disabled={pending}
+        disabled={pending} loading={pending}
       >
         {pending ? "Creating account…" : "Sign up"}
       </Button>

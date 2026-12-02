@@ -43,7 +43,7 @@ export function HouseNameForm({ defaultName }: { defaultName: string }) {
         />
         <p className="mt-1 text-xs text-muted-foreground">Shows as “Hi, …” when you sign in to the admin desk.</p>
       </div>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending} loading={pending}>
         {pending ? "Saving…" : "Save my name"}
       </Button>
     </form>

@@ -29,7 +29,7 @@ export function PaymentForm({ registrationId }: { registrationId: string }) {
         <Input id="screenshot" name="screenshot" type="file" accept="image/png,image/jpeg,image/webp" required />
         <p className="mt-1 text-xs text-muted-foreground">PNG, JPEG, or WEBP, up to 5MB.</p>
       </div>
-      <Button type="submit" className="w-full" disabled={pending}>
+      <Button type="submit" className="w-full" disabled={pending} loading={pending}>
         {pending ? "Submitting…" : "Submit for review"}
       </Button>
     </form>
