@@ -14,23 +14,59 @@ import {
 const STEPS = [
   {
     title: "Enter",
-    body: "Once your registration is confirmed, you appear in your division and weight class.",
+    body: (
+      <p className="mt-1 text-sm leading-relaxed">
+        Once your registration is confirmed, you appear in your division and weight class.
+      </p>
+    ),
   },
   {
     title: "Match points",
-    body: "Gold +5, Silver +3, Bronze +2, competed (no medal) +1. Medals only count in brackets with at least 4 athletes. These points decide rankings and the Road to Superfight.",
+    body: (
+      <p className="mt-1 text-sm leading-relaxed">
+        Gold +5, Silver +3, Bronze +2, competed (no medal) +1. Medals only count in brackets with at least 4 athletes.
+        These points decide rankings and the Road to Superfight.
+      </p>
+    ),
   },
   {
-    title: "Bronze",
-    body: "When two athletes lose in the semi-finals, both place 3rd. Each gets the bronze medal and +2 ranking points.",
+    title: "Bronze Medal & Semi-Final Points",
+    body: (
+      <div className="mt-1 space-y-2 text-sm leading-relaxed">
+        <p>
+          Each semi-final produces one participant who does not advance to the final, so two bronze medallists are
+          recognised. Both receive 2 points each toward the points table.
+        </p>
+        <p>Their final placing (3rd and 4th) is decided as follows:</p>
+        <ul className="list-disc space-y-1 pl-4">
+          <li>
+            <span className="font-semibold">Submission victories:</span> a participant who has won by submission is
+            placed ahead of one who has not, regardless of total match points.
+          </li>
+          <li>
+            <span className="font-semibold">Total match points:</span> if neither participant has a submission victory,
+            or both have the same number, the one with the higher total match points takes the higher placing.
+          </li>
+        </ul>
+      </div>
+    ),
   },
   {
     title: "Ties",
-    body: "If needed after that: more match points in the semi-final first, then who lasted longer before the loss, then the higher seed.",
+    body: (
+      <p className="mt-1 text-sm leading-relaxed">
+        If needed after that: more match points in the semi-final first, then who lasted longer before the loss, then
+        the higher seed.
+      </p>
+    ),
   },
   {
     title: "Superfight",
-    body: "A weight class qualifies for Road to Superfight only with 8 or more athletes. Top 2 earn the spot. If an athlete declines, is injured, or cannot make weight, the fight is offered to the third-best in that class.",
+    body: (
+      <p className="mt-1 text-sm leading-relaxed">
+        A weight class qualifies for Road to Superfight only with 8 or more athletes. Top 2 earn the spot.
+      </p>
+    ),
   },
 ];
 
@@ -67,15 +103,14 @@ export function HowRankingsWork() {
                 <p className="text-display text-lg font-semibold uppercase leading-none tracking-wide">
                   {step.title}
                 </p>
-                <p className="mt-1 text-sm leading-relaxed">{step.body}</p>
+                {step.body}
               </div>
             </li>
           ))}
         </ol>
 
         <p className="border-t-2 border-black bg-[#f3efe8] px-6 py-3 text-xs leading-relaxed text-black/70">
-          Match scoring for positions (takedown, back take, and the rest) stays in the event rules section. Changing
-          division or weight class starts a new ranking: earlier results do not carry over.
+          Match scoring for positions (takedown, back take, and the rest) stays in the event rules section.
         </p>
 
         <div className="flex justify-end border-t-2 border-black px-6 py-4">

@@ -94,7 +94,14 @@ export function HomeFaqTimeline({ items }: { items: HomeFaqItem[] }) {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-funky text-base text-brand-red sm:text-lg">{item.label}</p>
+                        <p
+                          className={cn(
+                            "text-funky text-base text-brand-red transition-colors duration-200 sm:text-lg",
+                            !open && "group-hover:text-white"
+                          )}
+                        >
+                          {item.label}
+                        </p>
                         <p className="text-display mt-1 text-lg font-semibold uppercase leading-[1.05] tracking-wide sm:text-xl">
                           {item.question}
                         </p>
