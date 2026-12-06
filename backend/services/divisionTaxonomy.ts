@@ -82,6 +82,10 @@ export function roadToSuperFightDivisionSeeds(): TaxonomySeed[] {
 /** Public Superfight / card rules board: mirrors the posted No-Gi tournament sheet. */
 export const EVENT_POINTS_RULES = {
   eventFormat: "No-Gi Grappling",
+  safetyAndAuthenticity: {
+    title: "Safety & Authenticity",
+    body: "Rules created to ensure safety",
+  },
   divisions: {
     title: "Divisions",
     beginner: { title: "Beginner", detail: "White Belts Only" },

@@ -26,7 +26,7 @@ describe("starter FAQs", () => {
       "Pay with the UPI",
       "rashguard with shorts or spats",
       "free link",
-      "Rankings follow bracket results",
+      "Match points decide rankings",
       "Instagram (@up.n.roll)",
     ];
     CHAT_PROMPTS.forEach((prompt, index) => {
