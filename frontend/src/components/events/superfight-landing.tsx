@@ -182,6 +182,9 @@ export function SuperfightLanding({
               <p className="text-display text-2xl font-semibold italic uppercase tracking-tight text-white sm:text-3xl">
                 Rules Set
               </p>
+              <p className="mt-1 text-xs font-semibold uppercase tracking-[0.14em] text-white/95 sm:text-sm">
+                {RULES.safetyAndAuthenticity.title}: {RULES.safetyAndAuthenticity.body}
+              </p>
             </div>
 
             {/* Divisions */}
