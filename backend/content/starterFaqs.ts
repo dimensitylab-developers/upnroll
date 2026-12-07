@@ -66,7 +66,7 @@ export const STARTER_FAQS: { question: string; answer: string }[] = [
   {
     question: "How do rankings work?",
     answer:
-      "Match points decide rankings and the Road to Superfight. Gold is +5, Silver +3, Bronze +2, and competing without a medal is +1. Medals only count in brackets with at least 4 athletes. Both semi-final losers place 3rd and each get bronze (+2). A weight class qualifies for Road to Superfight only with 8 or more athletes; top 2 earn the spot. Position scoring like takedown or back take stays in the event rules. Organisers still confirm the card, and a decline or miss-weight offer goes to the third-best athlete.",
+      "Match points decide rankings and the Road to Superfight based on medals: Gold +5, Silver +3, Bronze +2, and competed (no medal) +1. Medals only count in brackets with at least 4 athletes. Both semi-final losers earn bronze (+2), with 3rd and 4th decided by submission victories and then total match points. The top 2 in each weight class with at least 8 athletes are offered the Superfight. Position scoring like takedown or back take stays in the event rules.",
   },
   {
     question: "How does live judge scoring work?",

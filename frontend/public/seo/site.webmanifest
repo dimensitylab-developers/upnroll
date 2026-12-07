@@ -1,7 +1,7 @@
 {
   "name": "Up 'n Roll",
   "short_name": "Up 'n Roll",
-  "description": "Combat sports tournament platform  register, brackets, rankings.",
+  "description": "Up 'n Roll is a Brazilian Jiu Jitsu platform where grapplers showcase their skills and climb the rankings to earn a place at the Superfight.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
