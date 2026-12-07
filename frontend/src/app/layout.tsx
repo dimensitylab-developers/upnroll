@@ -26,7 +26,7 @@ const funky = Permanent_Marker({
 const siteUrl = getSiteUrl();
 const title = "Up 'n Roll";
 const description =
-  "Up 'n Roll is a combat sports tournament platform founded by Suketu Bhuva in India. Register for a division, track your record, and follow every bracket.";
+  "Up 'n Roll is a Brazilian Jiu Jitsu platform where grapplers showcase their skills and climb the rankings to earn a place at the Superfight.";
 const keywords = [
   "Up 'n Roll",
   "Up n Roll",

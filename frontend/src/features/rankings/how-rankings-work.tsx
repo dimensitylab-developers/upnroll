@@ -114,9 +114,12 @@ export function HowRankingsWork() {
       <DialogTrigger asChild>
         <button
           type="button"
-          className="inline-flex items-center gap-2 border-2 border-black bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider shadow-[3px_3px_0_0_#000] transition-transform hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[1px_1px_0_0_#000]"
+          className="group inline-flex items-center gap-2 border-2 border-black bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider shadow-[3px_3px_0_0_#000] transition-transform hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[1px_1px_0_0_#000]"
         >
-          <CircleHelp className="size-4 text-brand-red" aria-hidden="true" />
+          <CircleHelp
+            className="size-4 text-brand-red transition-colors group-hover:text-white"
+            aria-hidden="true"
+          />
           How rankings work
         </button>
       </DialogTrigger>

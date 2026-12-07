@@ -14,8 +14,17 @@ async function ensureStarterFaqs() {
 
   const now = Date.now();
   for (const [index, faq] of STARTER_FAQS.entries()) {
-    const exists = await ContentEntry.findOne({ type: "FAQ", title: faq.question }).select("_id").lean();
-    if (exists) continue;
+    const exists = await ContentEntry.findOne({ type: "FAQ", title: faq.question }).select("_id body").lean();
+    if (exists) {
+      if (
+        faq.question === "How do rankings work?" &&
+        typeof exists.body === "string" &&
+        exists.body.startsWith("Rankings follow bracket results:")
+      ) {
+        await ContentEntry.updateOne({ _id: exists._id }, { $set: { body: faq.answer } });
+      }
+      continue;
+    }
     await ContentEntry.create({
       type: "FAQ",
       title: faq.question,
