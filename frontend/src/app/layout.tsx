@@ -117,6 +117,9 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
+  verification: {
+    google: "ibMNhYZCp4Lpw6nS7NOb6IUqyEmEYiGJAk1JgAuxolo",
+  },
 };
 
 const organizationJsonLd = {
