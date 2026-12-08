@@ -85,18 +85,14 @@ export function SiteFooter({ contact = SITE_CONTACT }: { contact?: SiteContact }
                 </div>
               </div>
               <div className="mt-5">
-                <button
-                  type="button"
-                  aria-label="D3 Spectator"
-                  className="inline-flex h-[66px] w-[240px] cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-black px-2.5 py-1.5 shadow-[0_12px_40px_-18px_rgba(200,16,46,0.75)] transition-transform duration-200 hover:-translate-y-1 hover:scale-[1.03] active:-translate-y-1.5 active:scale-[1.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-red/70 sm:h-[74px] sm:w-[268px] sm:rounded-3xl sm:px-3 sm:py-2"
-                >
+                <div className="inline-flex h-[66px] w-[240px] items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-black px-2.5 py-1.5 shadow-[0_12px_40px_-18px_rgba(200,16,46,0.75)] sm:h-[74px] sm:w-[268px] sm:rounded-3xl sm:px-3 sm:py-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/sponsors/d3-spectator.jpg"
                     alt="D3 Spectator"
                     className="h-full w-full object-contain"
                   />
-                </button>
+                </div>
               </div>
             </div>
 
