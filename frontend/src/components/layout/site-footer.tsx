@@ -65,27 +65,27 @@ export function SiteFooter({ contact = SITE_CONTACT }: { contact?: SiteContact }
         <div className="rounded-[2rem] border border-white/20 bg-white/[0.08] p-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.18),0_24px_80px_-32px_rgba(0,0,0,0.85)] backdrop-blur-2xl sm:p-8 lg:rounded-[2.5rem] lg:p-10">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1.35fr)] lg:gap-12">
             <div>
-              <Link
-                href="/"
-                aria-label="Up 'n Roll home"
-                className="inline-flex items-center gap-3 rounded-2xl border border-white/40 bg-white/95 px-3 py-2.5 shadow-[0_12px_40px_-18px_rgba(200,16,46,0.75)] transition-transform hover:-translate-y-0.5 sm:gap-4 sm:rounded-3xl sm:px-4 sm:py-3"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/logo-mark.png" alt="" className="h-11 w-auto object-contain sm:h-12" />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/logo-wordmark.png" alt="Up 'n Roll" className="h-11 w-auto sm:h-12" />
-              </Link>
-              <div className="mt-5">
-                <div className="inline-flex -skew-x-12 items-stretch shadow-[4px_4px_0_0_#000]">
-                  <span className="w-2 bg-white" aria-hidden="true" />
-                  <span className="bg-brand-red px-3.5 py-1.5 text-display text-xs font-bold uppercase tracking-[0.22em] text-white sm:text-sm">
-                    <span className="inline-block skew-x-12">Earn Your Roll</span>
-                  </span>
-                  <span className="w-4 bg-black" aria-hidden="true" />
+              <div className="inline-flex flex-col items-start">
+                <Link
+                  href="/"
+                  aria-label="Up 'n Roll home"
+                  className="inline-flex items-center gap-3 rounded-2xl border border-white/40 bg-white/95 px-3 py-2.5 shadow-[0_12px_40px_-18px_rgba(200,16,46,0.75)] transition-transform hover:-translate-y-0.5 sm:gap-4 sm:rounded-3xl sm:px-4 sm:py-3"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/logo-mark.png" alt="" className="h-11 w-auto object-contain sm:h-12" />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/logo-wordmark.png" alt="Up 'n Roll" className="h-11 w-auto sm:h-12" />
+                </Link>
+                <div className="mt-5">
+                  <div className="inline-flex -skew-x-12 items-stretch shadow-[4px_4px_0_0_#000]">
+                    <span className="w-2 bg-white" aria-hidden="true" />
+                    <span className="bg-brand-red px-3.5 py-1.5 text-display text-xs font-bold uppercase tracking-[0.22em] text-white sm:text-sm">
+                      <span className="inline-block skew-x-12">Earn Your Roll</span>
+                    </span>
+                    <span className="w-4 bg-black" aria-hidden="true" />
+                  </div>
                 </div>
-              </div>
-              <div className="mt-5">
-                <div className="inline-flex h-[66px] w-[240px] items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-black px-2.5 py-1.5 shadow-[0_12px_40px_-18px_rgba(200,16,46,0.75)] sm:h-[74px] sm:w-[268px] sm:rounded-3xl sm:px-3 sm:py-2">
+                <div className="mt-5 flex h-[66px] w-0 min-w-full items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-black px-2.5 py-1.5 shadow-[0_12px_40px_-18px_rgba(200,16,46,0.75)] sm:h-[74px] sm:rounded-3xl sm:px-3 sm:py-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/sponsors/d3-spectator.jpg"
