@@ -8,6 +8,8 @@ import { DashboardNameplate } from "@/features/fighter/dashboard-nameplate";
 import { DashboardSection } from "@/features/fighter/dashboard-section";
 import { FighterHypeCard } from "@/features/fighters/fighter-hype-card";
 import { ShareFighterCardButton } from "@/features/fighters/share-fighter-card-button";
+import { AnnouncementPopup } from "@/features/content/announcement-popup";
+import { cachedPublishedContent } from "@/lib/public-reads";
 import { Badge } from "@/components/ui/badge";
 
 /** Session/DB-bound route  allow blocking navigation under Cache Components. */
@@ -34,10 +36,19 @@ export default async function GrapplerDashboardPage() {
   const session = await getSession();
   if (!session) return null;
 
-  const [data, displayName] = await Promise.all([
+  const [data, displayName, announcements] = await Promise.all([
     getFighterDashboardData(actorFromSession(session)),
     resolveDisplayName(session.user._id, session.user.email),
+    cachedPublishedContent("ANNOUNCEMENT"),
   ]);
+  const latestAnnouncement = announcements[0]
+    ? {
+        id: String(announcements[0]._id),
+        title: announcements[0].title,
+        body: announcements[0].body,
+        createdAt: new Date(announcements[0].createdAt as Date).toISOString(),
+      }
+    : null;
   const name = data.profile?.displayName?.trim() || displayName;
   const short = firstName(name);
   const academy = data.profile?.academy || data.profile?.gym || "";
@@ -51,6 +62,11 @@ export default async function GrapplerDashboardPage() {
 
   return (
     <div className="relative space-y-7 sm:space-y-9">
+      <AnnouncementPopup
+        announcement={latestAnnouncement}
+        position="corner"
+        autoOpenPaths={["/grappler/dashboard"]}
+      />
       <DashboardAtmosphere />
 
       <div className="relative z-10 space-y-7 sm:space-y-9">

@@ -2,6 +2,7 @@ import { requireActor } from "@/server/auth/session";
 import { listAuditLogsPage } from "@/server/audit/log";
 import { PageHeader } from "@/components/page-header";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ExportSheetButton } from "@/features/admin/ui/export-sheet-button";
 
 export const instant = false;
 
@@ -63,6 +64,19 @@ export default async function AdminAuditPage() {
           </TableBody>
         </Table>
       </div>
+
+      <ExportSheetButton
+        filename="upnroll-audit-log"
+        headers={["When", "Action", "Actor Name", "Actor Email", "Target Type", "Target ID"]}
+        rows={rows.map((row) => [
+          new Date(row.createdAt).toISOString(),
+          row.action,
+          row.actorName ?? "",
+          row.actorEmail,
+          row.targetType,
+          row.targetId ?? "",
+        ])}
+      />
     </div>
   );
 }

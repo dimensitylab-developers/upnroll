@@ -17,6 +17,7 @@ import { WithdrawButton } from "@/features/registrations/withdraw-button";
 import { AdminEmpty } from "@/features/admin/ui/admin-empty";
 import { AdminSection } from "@/features/admin/ui/admin-section";
 import { AdminStamp } from "@/features/admin/ui/admin-stamp";
+import { ExportSheetButton } from "@/features/admin/ui/export-sheet-button";
 import { Badge } from "@/components/ui/badge";
 import { PageBackLink } from "@/components/layout/page-back-link";
 
@@ -185,6 +186,37 @@ export default async function AdminEventDetailPage({ params }: { params: Promise
           ))}
           {registrations.length === 0 && <AdminEmpty>No registrations yet.</AdminEmpty>}
         </div>
+        <ExportSheetButton
+          filename={`${event.slug}-registrations`}
+          headers={[
+            "Event",
+            "Full Name",
+            "Email",
+            "Mobile",
+            "Division",
+            "Academy",
+            "Belt Rank",
+            "Gender",
+            "Age",
+            "City / State",
+            "Status",
+            "User ID",
+          ]}
+          rows={registrations.map((registration) => [
+            event.name,
+            registration.fighterName,
+            registration.fighter?.email ?? "",
+            registration.fighter?.mobile ?? "",
+            registration.divisionName,
+            registration.fighter?.academy ?? "",
+            registration.fighter?.beltRank ?? "",
+            registration.fighter?.gender ?? "",
+            registration.fighter?.age ?? "",
+            registration.fighter?.cityState ?? "",
+            registration.status.replaceAll("_", " "),
+            String(registration.userId),
+          ])}
+        />
       </AdminSection>
     </div>
   );

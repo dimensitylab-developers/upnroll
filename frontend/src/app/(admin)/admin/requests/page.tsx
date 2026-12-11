@@ -5,6 +5,7 @@ import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@
 import { Badge } from "@/components/ui/badge";
 import { DecideRequestDialog } from "@/features/requests/decide-request-dialog";
 import { AdminStamp } from "@/features/admin/ui/admin-stamp";
+import { ExportSheetButton } from "@/features/admin/ui/export-sheet-button";
 
 /** Session/DB-bound route  allow blocking navigation under Cache Components. */
 export const instant = false;
@@ -66,6 +67,12 @@ export default async function AdminRequestsPage() {
             </TableBody>
           </Table>
         </div>
+
+        <ExportSheetButton
+          filename="upnroll-requests"
+          headers={["Grappler Email", "Type", "Reason", "Status"]}
+          rows={requests.map((r) => [r.userEmail, r.type, r.reason, r.status])}
+        />
       </div>
     </div>
   );
