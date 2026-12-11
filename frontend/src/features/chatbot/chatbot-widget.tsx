@@ -33,15 +33,15 @@ function Mark({ className }: { className: string }) {
 
 function LogoRobot({ small = false, soft = false }: { small?: boolean; soft?: boolean }) {
   return (
-    <span className={small ? "relative block size-9" : "relative block size-[3.75rem]"}>
+    <span className={small ? "relative block size-9" : "relative block size-[3.375rem] sm:size-[3.75rem]"}>
       {!small && (
         <>
-          <span className="absolute left-[22%] top-0 h-3 w-0.5 -translate-y-full bg-black" aria-hidden="true" />
-          <span className="absolute left-[22%] top-0 size-2 -translate-x-[3px] -translate-y-[calc(100%+10px)] rounded-full border border-black bg-brand-red" aria-hidden="true" />
-          <span className="absolute right-[22%] top-0 h-3 w-0.5 -translate-y-full bg-black" aria-hidden="true" />
-          <span className="absolute right-[22%] top-0 size-2 translate-x-[3px] -translate-y-[calc(100%+10px)] rounded-full border border-black bg-brand-red" aria-hidden="true" />
-          <span className="absolute top-1/2 left-0 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-black bg-white" aria-hidden="true" />
-          <span className="absolute top-1/2 right-0 size-3 translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-black bg-white" aria-hidden="true" />
+          <span className="absolute left-[22%] top-0 h-2.5 w-0.5 -translate-y-full bg-black sm:h-3" aria-hidden="true" />
+          <span className="absolute left-[22%] top-0 size-[7px] -translate-x-[2.5px] -translate-y-[calc(100%+9px)] rounded-full border border-black bg-brand-red sm:size-2 sm:-translate-x-[3px] sm:-translate-y-[calc(100%+10px)]" aria-hidden="true" />
+          <span className="absolute right-[22%] top-0 h-2.5 w-0.5 -translate-y-full bg-black sm:h-3" aria-hidden="true" />
+          <span className="absolute right-[22%] top-0 size-[7px] translate-x-[2.5px] -translate-y-[calc(100%+9px)] rounded-full border border-black bg-brand-red sm:size-2 sm:translate-x-[3px] sm:-translate-y-[calc(100%+10px)]" aria-hidden="true" />
+          <span className="absolute top-1/2 left-0 size-[11px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-black bg-white sm:size-3" aria-hidden="true" />
+          <span className="absolute top-1/2 right-0 size-[11px] translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-black bg-white sm:size-3" aria-hidden="true" />
         </>
       )}
       <span
@@ -49,7 +49,7 @@ function LogoRobot({ small = false, soft = false }: { small?: boolean; soft?: bo
           soft ? "shadow-[0_4px_12px_rgba(0,0,0,0.12)]" : "border-2 border-black shadow-[3px_3px_0_0_#000]"
         }`}
       >
-        <Mark className={small ? "h-5 w-4 object-contain" : "h-8 w-6 object-contain"} />
+        <Mark className={small ? "h-5 w-4 object-contain" : "h-7 w-[1.375rem] object-contain sm:h-8 sm:w-6"} />
       </span>
     </span>
   );

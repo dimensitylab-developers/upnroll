@@ -63,6 +63,12 @@ export function EditContentForm({
           Body / answer
         </Label>
         <Textarea id={`body-${entryId}`} name="body" defaultValue={body} required rows={4} />
+        {type === "ANNOUNCEMENT" && (
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            Formatting: <code>**highlight**</code>, bare URLs (<code>https://...</code> / <code>www....</code>), or{" "}
+            <code>[Label](https://...)</code> / <code>[Rankings](/rankings)</code>.
+          </p>
+        )}
       </div>
       <div className="flex gap-2">
         <Button type="submit" size="sm" disabled={pending} loading={pending}>

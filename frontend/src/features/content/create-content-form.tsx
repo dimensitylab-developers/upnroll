@@ -35,6 +35,13 @@ export function CreateContentForm() {
       <div>
         <Label htmlFor="body" className="mb-1.5 block">Body / answer</Label>
         <Textarea id="body" name="body" required rows={4} />
+        {type === "ANNOUNCEMENT" && (
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            Formatting: wrap text in <code>**text**</code> to highlight; paste URLs (<code>https://...</code> or{" "}
+            <code>www....</code>) or use <code>[Label](https://...)</code> / <code>[Rankings](/rankings)</code> for
+            clickable links.
+          </p>
+        )}
       </div>
       <Button type="submit" disabled={pending} loading={pending}>{pending ? "Saving…" : "Create"}</Button>
     </form>

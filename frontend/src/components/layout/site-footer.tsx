@@ -15,7 +15,6 @@ const HOUSE = [
   { href: "/faq", label: "FAQ" },
   { href: "/seminars", label: "Seminars" },
   { href: "/store", label: "Store" },
-  { href: "/announcements", label: "Announcements" },
   { href: "/policies", label: "Policies" },
 ] as const;
 

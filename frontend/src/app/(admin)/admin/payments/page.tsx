@@ -11,6 +11,7 @@ import { AlertTriangle } from "lucide-react";
 import { PaymentReviewDialog } from "@/features/admin-payments/payment-review-dialog";
 import { PaymentsFilters } from "@/features/admin-payments/payments-filters";
 import { AdminStamp } from "@/features/admin/ui/admin-stamp";
+import { ExportSheetButton } from "@/features/admin/ui/export-sheet-button";
 
 /** Session/DB-bound route  allow blocking navigation under Cache Components. */
 export const instant = false;
@@ -258,6 +259,30 @@ export default async function AdminPaymentsPage({
             </TableBody>
           </Table>
         </div>
+
+        <ExportSheetButton
+          filename={hasActiveFilters ? "upnroll-payment-queue-filtered" : "upnroll-payment-queue"}
+          headers={["Date", "Grappler", "Email", "Event", "Amount", "Currency", "UTR", "Duplicate UTR", "Status"]}
+          rows={queue.map((p) => {
+            const when = p.submittedAt ?? p.createdAt;
+            const grapplerName =
+              (p.user as { displayName?: string } | null)?.displayName?.trim() ||
+              p.user?.email ||
+              "Unknown";
+            const currency = p.event?.paymentInstructions?.currency ?? "INR";
+            return [
+              when ? new Date(when).toISOString() : "",
+              grapplerName,
+              p.user?.email ?? "",
+              p.event?.name ?? "Unknown",
+              (p.expectedAmountMinorUnits / 100).toFixed(2),
+              currency,
+              p.submittedUtr ?? "",
+              Boolean(p.duplicateUtr),
+              p.status.replaceAll("_", " "),
+            ];
+          })}
+        />
       </div>
     </div>
   );

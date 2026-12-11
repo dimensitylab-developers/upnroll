@@ -5,6 +5,7 @@ import { requireActor } from "@/server/auth/session";
 import { listFightersForAdmin } from "@/server/services/fighterService";
 import { FightersSearch } from "@/features/admin/fighters-search";
 import { AdminEmpty } from "@/features/admin/ui/admin-empty";
+import { ExportSheetButton } from "@/features/admin/ui/export-sheet-button";
 
 /** Session/DB-bound route  allow blocking navigation under Cache Components. */
 export const instant = false;
@@ -81,6 +82,20 @@ export default async function AdminFightersPage({
         })}
         {filtered.length === 0 && <AdminEmpty>No grapplers match that search.</AdminEmpty>}
       </div>
+
+      <ExportSheetButton
+        filename={needle ? "upnroll-grapplers-filtered" : "upnroll-grapplers-roster"}
+        headers={["Full Name", "Email", "Academy", "City / State", "Weight Division", "Has Photo", "User ID"]}
+        rows={filtered.map((fighter) => [
+          fighter.displayName.trim() || "Unnamed grappler",
+          fighter.email || "",
+          fighter.academy || "",
+          fighter.cityState || "",
+          fighter.weightDivision || "",
+          fighter.hasPhoto,
+          fighter.userId,
+        ])}
+      />
     </div>
   );
 }
