@@ -11,6 +11,8 @@ const STATIC_PATHS = [
   "/about",
   "/announcements",
   "/policies",
+  "/privacy-policy",
+  "/terms",
   "/seminars",
   "/store",
 ];

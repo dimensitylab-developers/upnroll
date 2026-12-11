@@ -161,6 +161,15 @@ export function SiteFooter({ contact = SITE_CONTACT }: { contact?: SiteContact }
           <div className="flex flex-col items-center gap-1.5 sm:items-start">
             <SiteCopyright />
             <FounderCredit />
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs font-semibold text-muted-foreground sm:justify-start">
+              <Link href="/privacy-policy" className="underline underline-offset-2 transition-colors hover:text-brand-red">
+                Privacy Policy
+              </Link>
+              <span aria-hidden="true">·</span>
+              <Link href="/terms" className="underline underline-offset-2 transition-colors hover:text-brand-red">
+                Terms &amp; Conditions
+              </Link>
+            </div>
           </div>
           <FooterAddress />
           <div className="flex justify-center sm:justify-end">
