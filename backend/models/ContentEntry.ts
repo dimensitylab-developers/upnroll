@@ -1,6 +1,6 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 
-export const CONTENT_TYPES = ["FAQ", "ANNOUNCEMENT", "POLICY"] as const;
+export const CONTENT_TYPES = ["FAQ", "ANNOUNCEMENT", "POLICY", "INSTAGRAM_UPDATE"] as const;
 export type ContentType = (typeof CONTENT_TYPES)[number];
 
 const contentEntrySchema = new Schema(

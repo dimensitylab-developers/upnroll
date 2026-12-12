@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { updateContentAction, type ContentActionState } from "./actions";
-import { CONTENT_TYPE_OPTIONS } from "./content-types";
+import { CONTENT_TYPE_LABELS, CONTENT_TYPE_OPTIONS } from "./content-types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,6 +23,7 @@ export function EditContentForm({
   const [state, formAction, pending] = useActionState(updateContentAction, {} as ContentActionState);
   const [type, setType] = useState(initialType);
   const [open, setOpen] = useState(false);
+  const isInstagram = type === "INSTAGRAM_UPDATE";
 
   if (!open) {
     return (
@@ -46,7 +47,7 @@ export function EditContentForm({
           <SelectContent>
             {CONTENT_TYPE_OPTIONS.map((t) => (
               <SelectItem key={t} value={t}>
-                {t}
+                {CONTENT_TYPE_LABELS[t]}
               </SelectItem>
             ))}
           </SelectContent>
@@ -54,19 +55,24 @@ export function EditContentForm({
       </div>
       <div>
         <Label htmlFor={`title-${entryId}`} className="mb-1.5 block text-xs">
-          Title / question
+          {isInstagram ? "Update headline" : "Title / question"}
         </Label>
         <Input id={`title-${entryId}`} name="title" defaultValue={title} required />
       </div>
       <div>
         <Label htmlFor={`body-${entryId}`} className="mb-1.5 block text-xs">
-          Body / answer
+          {isInstagram ? "Instagram URL" : "Body / answer"}
         </Label>
-        <Textarea id={`body-${entryId}`} name="body" defaultValue={body} required rows={4} />
+        <Textarea id={`body-${entryId}`} name="body" defaultValue={body} required rows={isInstagram ? 2 : 4} />
         {type === "ANNOUNCEMENT" && (
           <p className="mt-1.5 text-xs text-muted-foreground">
             Formatting: <code>**highlight**</code>, bare URLs (<code>https://...</code> / <code>www....</code>), or{" "}
             <code>[Label](https://...)</code> / <code>[Rankings](/rankings)</code>.
+          </p>
+        )}
+        {isInstagram && (
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            Paste the full Instagram post, reel, or profile URL (<code>https://www.instagram.com/...</code>).
           </p>
         )}
       </div>

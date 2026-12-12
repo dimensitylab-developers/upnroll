@@ -135,3 +135,13 @@ export function announcementPlainPreview(text: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+/** Extracts the first safe http(s) external URL from free-form text (e.g. an Instagram update). */
+export function extractExternalUrl(text: string): string | null {
+  for (const segment of parseAnnouncementText(text)) {
+    if (segment.type === "link" && segment.external) {
+      return segment.href;
+    }
+  }
+  return null;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { announcementPlainPreview, parseAnnouncementText } from "./announcement-text";
+import { announcementPlainPreview, extractExternalUrl, parseAnnouncementText } from "./announcement-text";
 
 describe("parseAnnouncementText", () => {
   it("preserves plain text and line breaks", () => {
@@ -53,5 +53,15 @@ describe("parseAnnouncementText", () => {
     expect(
       announcementPlainPreview("Win **₹5,000**.\nSee [Rankings](/rankings) now.")
     ).toBe("Win ₹5,000. See Rankings now.");
+  });
+
+  it("extracts a safe external URL for Instagram updates", () => {
+    expect(extractExternalUrl("https://www.instagram.com/p/DgXJ2_fDgwl/")).toBe(
+      "https://www.instagram.com/p/DgXJ2_fDgwl/"
+    );
+    expect(extractExternalUrl("Check www.instagram.com/up.n.roll!")).toBe(
+      "https://www.instagram.com/up.n.roll"
+    );
+    expect(extractExternalUrl("javascript:alert(1)")).toBeNull();
   });
 });

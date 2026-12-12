@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { getSession } from "@/server/auth/session";
 import { resolveDisplayName } from "@/server/auth/display-name";
 import { SignOutButton } from "@/features/auth/sign-out-button";
+import { HeaderUpdatesBoundary } from "@/features/content/header-updates-boundary";
 import { HeaderLockup } from "./header-lockup";
 import { ComicNav } from "./comic-nav";
 import { comicCell, comicCellActive, comicCellIdle } from "./comic-cell";
@@ -22,11 +23,11 @@ const NAV_LINKS = [
 function AuthControlsFallback() {
   return (
     <>
-      <div className="hidden md:flex items-center gap-2 ml-auto">
+      <div className="hidden md:flex items-center gap-2">
         <span className={`${comicCell} ${comicCellIdle} pointer-events-none opacity-50`}>Sign In</span>
         <span className={`${comicCell} ${comicCellActive} pointer-events-none opacity-50`}>Sign up</span>
       </div>
-      <div className="md:hidden ml-auto flex items-center gap-2">
+      <div className="md:hidden flex items-center gap-2">
         <span className={`${comicCell} ${comicCellIdle} pointer-events-none opacity-50`} aria-hidden="true">
           Sign In
         </span>
@@ -52,7 +53,7 @@ async function HeaderSessionChrome() {
 
   return (
     <>
-      <div className="ml-auto hidden items-center gap-2 md:flex">
+      <div className="hidden items-center gap-2 md:flex">
         {dashboardHref && displayName ? (
           <>
             <Link href={dashboardHref} className={`${comicCell} ${comicCellActive}`}>
@@ -89,9 +90,12 @@ export function SiteHeader() {
           <div className="flex min-h-14 items-center gap-2 py-2 sm:min-h-16 sm:gap-3 sm:py-2.5">
             <HeaderLockup />
             <ComicNav links={NAV_LINKS} />
-            <Suspense fallback={<AuthControlsFallback />}>
-              <HeaderSessionChrome />
-            </Suspense>
+            <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <HeaderUpdatesBoundary />
+              <Suspense fallback={<AuthControlsFallback />}>
+                <HeaderSessionChrome />
+              </Suspense>
+            </div>
           </div>
         </div>
       </header>

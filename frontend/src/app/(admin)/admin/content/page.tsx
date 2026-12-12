@@ -9,7 +9,7 @@ import { AdminEmpty } from "@/features/admin/ui/admin-empty";
 import { AdminSection } from "@/features/admin/ui/admin-section";
 import { AdminStamp } from "@/features/admin/ui/admin-stamp";
 import { Badge } from "@/components/ui/badge";
-import { CONTENT_TYPE_OPTIONS } from "@/features/content/content-types";
+import { CONTENT_TYPE_LABELS, CONTENT_TYPE_OPTIONS, type ContentTypeOption } from "@/features/content/content-types";
 
 /** Session/DB-bound route  allow blocking navigation under Cache Components. */
 export const instant = false;
@@ -31,8 +31,10 @@ export default async function AdminContentPage({
     <div className="space-y-10">
       <section className="border-2 border-black bg-black px-5 py-7 text-white shadow-[8px_8px_0_0_#c8102e] sm:px-8">
         <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-red">House copy</p>
-        <h1 className="text-display mt-2 text-3xl font-semibold">FAQ, announcements, policies</h1>
-        <p className="mt-2 max-w-xl text-sm text-white/70">Edit published answers the public FAQ and chatbot read.</p>
+        <h1 className="text-display mt-2 text-3xl font-semibold">FAQ, announcements, policies &amp; Instagram updates</h1>
+        <p className="mt-2 max-w-xl text-sm text-white/70">
+          Manage published FAQs, tournament announcements, policies, and Instagram update notifications.
+        </p>
       </section>
 
       <div className="border-2 border-black bg-white p-5 shadow-[6px_6px_0_0_#000] sm:p-6">
@@ -54,7 +56,7 @@ export default async function AdminContentPage({
               href={`/admin/content?type=${t}`}
               className={`border-2 border-black px-3 py-1.5 text-xs font-semibold uppercase tracking-wider shadow-[3px_3px_0_0_#000] ${typeFilter === t ? "bg-brand-red text-white" : "bg-white"}`}
             >
-              {t}
+              {CONTENT_TYPE_LABELS[t]}
             </Link>
           ))}
         </div>
@@ -64,7 +66,9 @@ export default async function AdminContentPage({
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1">
                   <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <Badge variant="outline">{e.type}</Badge>
+                    <Badge variant="outline">
+                      {CONTENT_TYPE_LABELS[e.type as ContentTypeOption] ?? e.type}
+                    </Badge>
                     <Badge variant={e.publicationState === "PUBLISHED" ? "default" : "secondary"}>
                       {e.publicationState}
                     </Badge>
