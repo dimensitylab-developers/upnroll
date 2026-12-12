@@ -414,6 +414,33 @@
     100% { transform: scaleX(0); }
   }
 
+  /* Phone-style Instagram update toast sliding in/out from the right edge */
+  .ig-toast-in {
+    animation: ig-toast-in 0.36s cubic-bezier(0.2, 0.9, 0.2, 1.08) both;
+  }
+  .ig-toast-out {
+    animation: ig-toast-out 0.28s ease-in both;
+  }
+  .ig-toast-fuse {
+    width: 100%;
+    transform-origin: left center;
+    animation: pitch-fuse 6s linear both;
+  }
+  @keyframes ig-toast-in {
+    0% { opacity: 0; transform: translateX(115%); }
+    100% { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes ig-toast-out {
+    0% { opacity: 1; transform: translateX(0); }
+    100% { opacity: 0; transform: translateX(115%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ig-toast-in,
+    .ig-toast-out {
+      animation: none !important;
+    }
+  }
+
   .upnroll-loader-bar {
     animation: upnroll-loader 0.9s ease-in-out infinite;
   }

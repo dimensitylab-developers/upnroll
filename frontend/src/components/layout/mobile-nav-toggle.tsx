@@ -54,7 +54,7 @@ export function MobileNavToggle({
   }
 
   return (
-    <div className="ml-auto flex items-center gap-2 md:hidden">
+    <div className="flex items-center gap-2 md:hidden">
       {!dashboardHref && (
         <Link
           href={withFrom("/login", pathname || "/")}
