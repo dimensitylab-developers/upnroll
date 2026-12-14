@@ -261,10 +261,10 @@ function HeaderUpdatesContent({
           aria-label={instagramUpdate ? `Instagram update: ${instagramUpdate.title}` : "Instagram updates"}
           aria-expanded={igOpen}
           title={instagramUpdate ? `Instagram Update: ${instagramUpdate.title}` : "Instagram Updates"}
-          className={`relative inline-flex size-9 shrink-0 cursor-pointer items-center justify-center border-2 border-black bg-black text-white transition-[transform,box-shadow,background-color] duration-150 hover:bg-brand-red ${
+          className={`relative inline-flex size-9 shrink-0 cursor-pointer items-center justify-center border-2 border-black bg-black text-white transition-[transform,box-shadow] duration-150 ${
             igOpen
-              ? "translate-y-0.5 shadow-[1px_1px_0_0_#000]"
-              : "shadow-[3px_3px_0_0_var(--color-brand-red)] hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_#000] active:translate-y-0.5 active:shadow-[1px_1px_0_0_#000]"
+              ? "translate-y-0.5 shadow-[1px_1px_0_0_var(--color-brand-red)]"
+              : "shadow-[3px_3px_0_0_var(--color-brand-red)] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_0_var(--color-brand-red)]"
           }`}
         >
           {instagramUpdate && (
