@@ -259,8 +259,10 @@
     background-position: 0 0, 0 6px, 6px -6px, -6px 0;
   }
 
-  /* Homepage fight-card ticker: dual opposing loops; pause on hover to read */
+  /* Homepage fight-card ticker: position-based offset inside a w-max container
+     avoids nested GPU texture double-rasterization blur under the tilted tape */
   .home-marquee-track {
+    position: relative;
     animation: home-marquee-scroll 70s linear infinite;
   }
   .home-marquee-track-reverse {
@@ -271,12 +273,12 @@
     animation-play-state: paused;
   }
   @keyframes home-marquee-scroll {
-    from { transform: translateX(0); }
-    to { transform: translateX(-50%); }
+    from { left: 0%; }
+    to { left: -50%; }
   }
   @keyframes home-marquee-scroll-reverse {
-    from { transform: translateX(-50%); }
-    to { transform: translateX(0); }
+    from { left: -50%; }
+    to { left: 0%; }
   }
   @media (prefers-reduced-motion: reduce) {
     .home-marquee-track,

@@ -33,6 +33,12 @@ const LOGOS: Logo[] = [
     role: "Hydration Partner",
     href: "https://www.instagram.com/clutch_hydration/",
   },
+  {
+    name: "Project Battlefit",
+    src: "/sponsors/project-battlefit.png",
+    className: "h-12 w-auto sm:h-14",
+    role: "Official Nutrition Partner",
+  },
 ];
 
 const RIBBON = [...LOGOS, ...LOGOS, ...LOGOS];
@@ -52,15 +58,21 @@ function LogoSlot({ logo }: { logo: Logo }) {
       <img
         src={logo.src}
         alt={logo.name}
+        loading="eager"
+        decoding="sync"
         className={`max-w-none object-contain object-center ${logo.className}`}
       />
       {logo.role ? (
-        <span className="mt-1 inline-flex -skew-x-12 items-stretch shadow-[2px_2px_0_0_#000]">
-          <span className="w-1 bg-black" aria-hidden="true" />
-          <span className="border-y-2 border-r-2 border-black bg-brand-red px-2 py-0.5">
-            <span className="text-display inline-block skew-x-12 text-[10px] font-semibold uppercase leading-none tracking-[0.16em] text-white sm:text-xs">
-              {logo.role}
-            </span>
+        <span className="relative mt-1.5 inline-flex items-center py-1.5 pl-3.5 pr-3">
+          <span
+            className="pointer-events-none absolute inset-0 inline-flex -skew-x-12 items-stretch shadow-[2px_2px_0_0_#000]"
+            aria-hidden="true"
+          >
+            <span className="w-1 bg-black" />
+            <span className="flex-1 border-y-2 border-r-2 border-black bg-brand-red" />
+          </span>
+          <span className="text-display relative text-[11px] font-bold uppercase leading-none tracking-[0.1em] text-white sm:text-[13px]">
+            {logo.role}
           </span>
         </span>
       ) : null}
@@ -121,9 +133,11 @@ export function HomeMarquee() {
 
             <div className="relative overflow-hidden">
               <div className="home-marquee-row overflow-hidden py-2 sm:py-2.5">
-                <div className="home-marquee-track flex w-max will-change-transform">
-                  <Track />
-                  <Track ariaHidden />
+                <div className="w-max">
+                  <div className="home-marquee-track flex w-max">
+                    <Track />
+                    <Track ariaHidden />
+                  </div>
                 </div>
               </div>
             </div>
