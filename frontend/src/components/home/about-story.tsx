@@ -10,7 +10,7 @@ const BRACKET_FACTORS = [
   "Weight",
   "Belt",
   "Training years",
-  "Previous match record",
+  "Previous grappling record",
   "Academy",
 ] as const;
 

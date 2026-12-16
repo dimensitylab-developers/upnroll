@@ -37,7 +37,15 @@ const LOGOS: Logo[] = [
     name: "Project Battlefit",
     src: "/sponsors/project-battlefit.png",
     className: "h-12 w-auto sm:h-14",
-    role: "Official Nutrition Partner",
+    role: "Nutrition Partner",
+    href: "https://www.instagram.com/projectbattlefit?hvrq=aXFzMDY2OHo1MTN0",
+  },
+  {
+    name: "Spoden",
+    src: "/sponsors/spoden.png",
+    className: "h-14 w-auto sm:h-16",
+    role: "Dental Care Partner",
+    href: "https://www.instagram.com/spodenindia?jplx=MXJnZTJocDdqODc1bg==",
   },
 ];
 
