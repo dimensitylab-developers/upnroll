@@ -44,6 +44,47 @@ const grapplerProfileSchema = new Schema(
     takingMedication: { type: Boolean, default: false },
     medicallyFit: { type: Boolean, default: false },
     waiverAcceptedAt: { type: Date },
+    /** Athlete combat classification (Part 3): Pro MMA fighters must compete in Intermediate. */
+    combatClassification: {
+      type: String,
+      enum: ["GRAPPLER", "AMATEUR_MMA", "PRO_MMA"],
+      required: true,
+      default: "GRAPPLER",
+    },
+    /** Locked weight class across championship events unless unlocked via belt promotion (Part 3). */
+    lockedWeightBand: { type: String, default: "", trim: true },
+    /** Auditable belt promotion history (Part 9). */
+    promotionHistory: {
+      type: [
+        {
+          fromBelt: { type: String, required: true },
+          toBelt: { type: String, required: true },
+          fromLevel: { type: String, enum: ["BEGINNER", "INTERMEDIATE"], required: true },
+          toLevel: { type: String, enum: ["BEGINNER", "INTERMEDIATE"], required: true },
+          effectiveEventNumber: { type: Number, enum: [2, 3, 4], required: true },
+          fromWeightBand: { type: String, default: "" },
+          toWeightBand: { type: String, default: "" },
+          promotedAt: { type: Date, required: true, default: Date.now },
+          note: { type: String, default: "" },
+          recordedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+        },
+      ],
+      default: [],
+    },
+    /** Historical log of weight-class assignments across events (Part 3). */
+    weightClassHistory: {
+      type: [
+        {
+          eventId: { type: Schema.Types.ObjectId, ref: "Event", default: null },
+          eventNumber: { type: Number, default: null },
+          weightBand: { type: String, required: true },
+          experienceLevel: { type: String, default: "" },
+          reason: { type: String, default: "" },
+          recordedAt: { type: Date, required: true, default: Date.now },
+        },
+      ],
+      default: [],
+    },
   },
   { timestamps: true }
 );

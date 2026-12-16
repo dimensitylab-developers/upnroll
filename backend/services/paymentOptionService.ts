@@ -38,7 +38,7 @@ function toView(opt: {
   };
 }
 
-/** Ensure legacy events have at least one default option mirrored from paymentInstructions. */
+/** Ensure legacy events have at least one default option mirrored from paymentInstructions (atomic & concurrency-safe). */
 export async function ensureDefaultPaymentOption(eventId: string) {
   await connectDB();
   const event = await Event.findById(eventId);
@@ -48,18 +48,32 @@ export async function ensureDefaultPaymentOption(eventId: string) {
   const fee = event.paymentInstructions?.feeMinorUnits ?? 0;
   const currency = event.paymentInstructions?.currency ?? "INR";
   const qr = event.paymentInstructions?.qrImageKey ?? "";
-  event.paymentOptions = [
+  const updated = await Event.findOneAndUpdate(
     {
-      label: "Default",
-      amountMinorUnits: fee,
-      currency,
-      qrImageKey: qr,
-      active: true,
-      isDefault: true,
+      _id: eventId,
+      $or: [{ paymentOptions: { $exists: false } }, { paymentOptions: { $size: 0 } }],
     },
-  ] as typeof event.paymentOptions;
-  await event.save();
-  return event;
+    {
+      $set: {
+        paymentOptions: [
+          {
+            label: "Default",
+            amountMinorUnits: fee,
+            currency,
+            qrImageKey: qr,
+            active: true,
+            isDefault: true,
+          },
+        ],
+      },
+    },
+    { returnDocument: "after" }
+  );
+  if (updated) return updated;
+
+  const fresh = await Event.findById(eventId);
+  if (!fresh) throw new NotFoundError("Event not found.");
+  return fresh;
 }
 
 function syncLegacyInstructions(event: InstanceType<typeof Event>) {

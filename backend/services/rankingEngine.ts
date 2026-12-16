@@ -28,6 +28,10 @@ export type BracketMatchInput = {
   competitorBRegistrationId: string | null;
   winnerRegistrationId: string | null;
   status: string;
+  resultMethod?: string;
+  scoreA?: number;
+  scoreB?: number;
+  durationSeconds?: number | null;
 };
 
 export type RankingScopeKey = {
@@ -40,7 +44,96 @@ export type EventPlacementResult = {
   registrationId: string;
   placement: Placement;
   points: number;
+  /** Deterministic 3rd vs 4th place between the two semi-final Bronze medallists (both still receive 2 points). */
+  bronzePlace?: 3 | 4 | null;
+  /** Whether this placement qualifies for the ₹5,000 event winner cash prize (Gold + >= 4 athletes). */
+  prizeEligible?: boolean;
 };
+
+export type BronzeTiebreakStats = {
+  registrationId: string;
+  submissionWins: number;
+  totalMatchPoints: number;
+  semiFinalMatchPoints: number;
+  semiFinalDurationSeconds: number;
+  seedNumber: number;
+};
+
+/**
+ * Deterministic 3rd vs 4th placing between the two semi-final losers (Part 7).
+ * Order:
+ *  1. Submission victories (higher first)
+ *  2. Total match points across the bracket (higher first)
+ *  3. Semi-final match points (higher first)
+ *  4. Who lasted longer in the semi-final (higher durationSeconds first)
+ *  5. Higher bracket seed (lower seedNumber first)
+ * Both athletes ALWAYS receive 2 bronze ranking points regardless of 3rd vs 4th place.
+ */
+export function compareBronzeMedallists(a: BronzeTiebreakStats, b: BronzeTiebreakStats): number {
+  return (
+    b.submissionWins - a.submissionWins ||
+    b.totalMatchPoints - a.totalMatchPoints ||
+    b.semiFinalMatchPoints - a.semiFinalMatchPoints ||
+    b.semiFinalDurationSeconds - a.semiFinalDurationSeconds ||
+    a.seedNumber - b.seedNumber ||
+    a.registrationId.localeCompare(b.registrationId)
+  );
+}
+
+export function rankBronzeMedallists(
+  bronzeIds: string[],
+  input: {
+    participantRegistrationIds: string[];
+    roundsCount: number;
+    matches: BracketMatchInput[];
+  }
+): Map<string, 3 | 4> {
+  const result = new Map<string, 3 | 4>();
+  if (bronzeIds.length === 0) return result;
+
+  const semiRound = input.roundsCount >= 2 ? input.roundsCount - 2 : -1;
+  const seedByReg = new Map(input.participantRegistrationIds.map((id, idx) => [id, idx + 1]));
+
+  const stats: BronzeTiebreakStats[] = bronzeIds.map((regId) => {
+    let submissionWins = 0;
+    let totalMatchPoints = 0;
+    let semiFinalMatchPoints = 0;
+    let semiFinalDurationSeconds = 0;
+
+    for (const m of input.matches) {
+      if (m.status !== "COMPLETED") continue;
+      const isA = m.competitorARegistrationId === regId;
+      const isB = m.competitorBRegistrationId === regId;
+      if (!isA && !isB) continue;
+
+      const ownScore = isA ? Number(m.scoreA ?? 0) : Number(m.scoreB ?? 0);
+      totalMatchPoints += ownScore;
+
+      if (m.winnerRegistrationId === regId && /submission/i.test(m.resultMethod ?? "")) {
+        submissionWins += 1;
+      }
+
+      if (m.round === semiRound) {
+        semiFinalMatchPoints = ownScore;
+        semiFinalDurationSeconds = Number(m.durationSeconds ?? 0);
+      }
+    }
+
+    return {
+      registrationId: regId,
+      submissionWins,
+      totalMatchPoints,
+      semiFinalMatchPoints,
+      semiFinalDurationSeconds,
+      seedNumber: seedByReg.get(regId) ?? Number.MAX_SAFE_INTEGER,
+    };
+  });
+
+  stats.sort(compareBronzeMedallists);
+  if (stats[0]) result.set(stats[0].registrationId, 3);
+  if (stats[1]) result.set(stats[1].registrationId, 4);
+  return result;
+}
 
 export function computeRecord(fighterUserId: string, matches: DecidedMatch[]): { wins: number; losses: number } {
   let wins = 0;
@@ -152,10 +245,17 @@ export function scoreBracketEvent(input: {
     ).size
   );
   const placements = deriveBracketPlacements(input);
+  const bronzeIds = [...placements.entries()]
+    .filter(([, placement]) => placement === "BRONZE")
+    .map(([registrationId]) => registrationId);
+  const bronzePlaces = rankBronzeMedallists(bronzeIds, input);
+
   return [...placements.entries()].map(([registrationId, placement]) => ({
     registrationId,
     placement,
     points: placementPointsFor(placement, athleteCount),
+    bronzePlace: bronzePlaces.get(registrationId) ?? null,
+    prizeEligible: placement === "GOLD" && athleteCount >= MIN_ATHLETES_FOR_MEDALS,
   }));
 }
 

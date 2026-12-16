@@ -61,6 +61,8 @@ const matchSchema = new Schema(
     provisionalResultMethod: { type: String, default: "" },
     /** Set when rankings/bracket side-effects for this official result were applied. */
     effectsAppliedKey: { type: String, default: null },
+    /** Optional match duration in seconds (supports Bronze 3rd/4th tiebreaker step 4). */
+    durationSeconds: { type: Number, default: null, min: 0 },
   },
   { timestamps: true }
 );

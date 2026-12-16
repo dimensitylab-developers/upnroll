@@ -13,12 +13,13 @@ import {
   updateDivision,
   setEventPaymentQr,
 } from "@/server/services/eventService";
+import { mergeDivisionsForAdmin, updateDivisionFormat } from "@/server/services/championshipAdminService";
 import { EVENT_STATUSES, type EventStatus } from "@/server/models/Event";
 import { toAppError } from "@/server/http/errors";
 import { detectImageType } from "@/features/payments/file-validation";
 import { createEventSchema, createDivisionSchema, updateEventDetailsSchema, updateDivisionSchema } from "./schemas";
 
-export type EventActionState = { error?: string };
+export type EventActionState = { error?: string; ok?: string };
 
 export async function createEventAction(_prevState: EventActionState, formData: FormData): Promise<EventActionState> {
   const actor = await requireActor("ADMIN");
@@ -228,4 +229,40 @@ export async function uploadEventPaymentQrAction(_prevState: EventActionState, f
 
   revalidatePath(`/admin/events/${eventId}`);
   return {};
+}
+
+export async function mergeDivisionsAction(_prevState: EventActionState, formData: FormData): Promise<EventActionState> {
+  const actor = await requireActor("ADMIN");
+  const eventId = String(formData.get("eventId") ?? "");
+  const sourceDivisionId = String(formData.get("sourceDivisionId") ?? "");
+  const targetDivisionId = String(formData.get("targetDivisionId") ?? "");
+  const mergeRuleNotes = String(formData.get("mergeRuleNotes") ?? "");
+
+  try {
+    const res = await mergeDivisionsForAdmin(actor, {
+      sourceDivisionId,
+      targetDivisionId,
+      mergeRuleNotes,
+    });
+    invalidatePublicTags(["events", `divisions:${eventId}`, "rankings"]);
+    revalidatePath(`/admin/events/${eventId}/divisions`);
+    revalidatePath(`/admin/events/${eventId}/brackets`);
+    return { ok: `Merged division (${res.movedRegistrations} registration(s) moved).` };
+  } catch (err) {
+    return { error: toAppError(err).message };
+  }
+}
+
+export async function updateDivisionFormatAction(formData: FormData): Promise<void> {
+  const actor = await requireActor("ADMIN");
+  const eventId = String(formData.get("eventId") ?? "");
+  const divisionId = String(formData.get("divisionId") ?? "");
+  const rawFormat = String(formData.get("tournamentFormat") ?? "SINGLE_ELIMINATION");
+  const format: "SINGLE_ELIMINATION" | "ROUND_ROBIN" =
+    rawFormat === "ROUND_ROBIN" ? "ROUND_ROBIN" : "SINGLE_ELIMINATION";
+  if (!divisionId) return;
+  await updateDivisionFormat(actor, divisionId, format);
+  invalidatePublicTags(["events", `divisions:${eventId}`]);
+  revalidatePath(`/admin/events/${eventId}/divisions`);
+  revalidatePath(`/admin/events/${eventId}/brackets`);
 }

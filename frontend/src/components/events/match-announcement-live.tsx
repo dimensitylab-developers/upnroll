@@ -8,7 +8,7 @@ export function MatchAnnouncementLive({ initialMats }: { initialMats: MatAnnounc
   return (
     <>
       <div className="px-4 py-2">
-        <LiveRefresh seconds={12} />
+        <LiveRefresh seconds={15} />
       </div>
       <ul className="grid gap-0 sm:grid-cols-2" aria-live="polite" aria-atomic="false">
         {initialMats.map((mat) => (

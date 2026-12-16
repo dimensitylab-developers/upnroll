@@ -3,7 +3,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { getEventBySlug, listDivisionsForEvent, listPublicEvents } from "@/server/services/eventService";
 import { getPublishedBracketForDivision } from "@/server/services/bracketService";
 import { listPublicResults, listPublicSchedule } from "@/server/services/matchService";
-import { listPublicRankings, listRankingBoardEntries } from "@/server/services/rankingService";
+import { getEventAnnouncementBoard } from "@/server/services/announcementService";
+import { listPublicRankings, listRankingBoardEntries, listRankingBoardPage } from "@/server/services/rankingService";
 import { getPublicFighterBySlug, listPublicFighters } from "@/server/services/fighterService";
 import { listPublished } from "@/server/services/contentService";
 import { listPublishedMedia, listPublishedMediaForEvent } from "@/server/services/mediaService";
@@ -92,7 +93,11 @@ export async function cachedPublishedBracket(divisionId: string) {
   if (process.env.CI === "true") throw new NotFoundError("Bracket not found.");
   const result = await getPublishedBracketForDivision(divisionId);
   return plain({
-    bracket: { _id: String(result.bracket._id), roundsCount: result.bracket.roundsCount },
+    bracket: {
+      _id: String(result.bracket._id),
+      roundsCount: result.bracket.roundsCount,
+      format: (result.bracket.format ?? "SINGLE_ELIMINATION") as "SINGLE_ELIMINATION" | "ROUND_ROBIN",
+    },
     matches: result.matches.map((match) => ({
       round: match.round,
       order: match.order,
@@ -100,6 +105,7 @@ export async function cachedPublishedBracket(divisionId: string) {
       competitorBName: match.competitorBName,
       winnerName: match.winnerName,
       status: match.status,
+      resultMethod: match.resultMethod,
     })),
   });
 }
@@ -113,7 +119,11 @@ export async function cachedPublishedBracketOrNull(divisionId: string) {
   try {
     const result = await getPublishedBracketForDivision(divisionId);
     return plain({
-      bracket: { _id: String(result.bracket._id), roundsCount: result.bracket.roundsCount },
+      bracket: {
+        _id: String(result.bracket._id),
+        roundsCount: result.bracket.roundsCount,
+        format: (result.bracket.format ?? "SINGLE_ELIMINATION") as "SINGLE_ELIMINATION" | "ROUND_ROBIN",
+      },
       matches: result.matches.map((match) => ({
         round: match.round,
         order: match.order,
@@ -121,6 +131,7 @@ export async function cachedPublishedBracketOrNull(divisionId: string) {
         competitorBName: match.competitorBName,
         winnerName: match.winnerName,
         status: match.status,
+        resultMethod: match.resultMethod,
       })),
     });
   } catch {
@@ -134,6 +145,14 @@ export async function cachedPublicSchedule(slug: string) {
   cacheLife("minutes");
   if (process.env.CI === "true") throw new NotFoundError("Schedule not found.");
   return plain(await listPublicSchedule(slug));
+}
+
+export async function cachedEventAnnouncementBoard(slug: string) {
+  "use cache";
+  cacheTag("schedule", `schedule:${slug}`);
+  cacheLife("minutes");
+  if (process.env.CI === "true") throw new NotFoundError("Schedule not found.");
+  return plain(await getEventAnnouncementBoard(slug));
 }
 
 export async function cachedPublicResults(slug: string) {
@@ -175,6 +194,30 @@ export async function cachedRankingBoardEntries() {
   cacheLife("minutes");
   if (process.env.CI === "true") return [];
   return plain(await listRankingBoardEntries());
+}
+
+/** Server-side paginated public rankings board (Part 12 Issue B: default 25 rows/page). */
+export async function cachedRankingBoardPage(options: {
+  level: "BEGINNER" | "INTERMEDIATE";
+  gender?: "MALE" | "FEMALE";
+  weightBand?: string;
+  page?: number;
+  pageSize?: number;
+  search?: string;
+}) {
+  "use cache";
+  cacheTag("fighters", "rankings");
+  cacheLife("minutes");
+  if (process.env.CI === "true") {
+    return {
+      level: options.level,
+      page: options.page ?? 1,
+      pageSize: options.pageSize ?? 25,
+      totalEntriesInLevel: 0,
+      divisions: [],
+    };
+  }
+  return plain(await listRankingBoardPage(options));
 }
 
 export async function cachedPublicFighter(slug: string) {

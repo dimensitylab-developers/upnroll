@@ -1,7 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import {
+  cachedEventAnnouncementBoard,
   cachedPublicDivisions,
   cachedPublicEvent,
   cachedPublicResults,
@@ -11,7 +13,6 @@ import { HeldRecord, type HeldRecordData } from "@/components/events/held-record
 import { SuperfightLanding } from "@/components/events/superfight-landing";
 import { Badge } from "@/components/ui/badge";
 import { PageBackLink } from "@/components/layout/page-back-link";
-import { getEventAnnouncementBoard } from "@/server/services/announcementService";
 import { MatchAnnouncementBanner } from "@/components/events/match-announcement-banner";
 
 function isVideo(url: string) {
@@ -19,6 +20,38 @@ function isVideo(url: string) {
 }
 
 const SUPERFIGHT_SLUG = "up-n-roll-superfight-series";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  try {
+    const event = await cachedPublicEvent(slug);
+    const date = new Date(event.startDate).toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+    const description =
+      event.description?.trim() ||
+      `${event.name} — ${date}${event.venue ? ` at ${event.venue}` : ""}. Register, inspect brackets, and follow Road to Superfight rankings on Up 'n Roll.`;
+    return {
+      title: event.name,
+      description,
+      alternates: { canonical: `/events/${event.slug}` },
+      openGraph: {
+        title: `${event.name} | Up 'n Roll`,
+        description,
+        url: `/events/${event.slug}`,
+        type: "website",
+      },
+    };
+  } catch {
+    return { title: "Event" };
+  }
+}
 
 export default async function PublicEventDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   // cacheComponents: Date formatting + live announcement board need request time.
@@ -33,7 +66,7 @@ export default async function PublicEventDetailPage({ params }: { params: Promis
 
   const [divisions, announcementBoard] = await Promise.all([
     cachedPublicDivisions(event._id),
-    getEventAnnouncementBoard(slug).catch(() => null),
+    cachedEventAnnouncementBoard(slug).catch(() => null),
   ]);
 
   if (event.status === "COMPLETED") {
@@ -71,7 +104,7 @@ export default async function PublicEventDetailPage({ params }: { params: Promis
       bracketHref: `/events/${slug}/brackets`,
       rankingsNote: "The public board counts 3 points for each win until the official formula is set. Wins from this event are part of that board once the results are published.",
       rankings: [...finals.values()].map((winner) => ({ name: winner.name, note: "Final" })),
-      ending: ["Submission", "Points", "Disqualification", "Referee stoppage", "Withdrawal"],
+      ending: ["Submission", "Points", "Disqualification", "Referee stoppage", "Withdrawal", "Referee decision"],
       endingNote: "A match on this event ended by one of those, and the result stays on the public results list.",
     };
 

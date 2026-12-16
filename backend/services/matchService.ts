@@ -8,7 +8,7 @@ import { Bracket } from "@/server/models/Bracket";
 import { Registration } from "@/server/models/Registration";
 import { FighterProfile } from "@/server/models/FighterProfile";
 import { User } from "@/server/models/User";
-import { getEmailAdapter } from "@/server/email/console";
+import { sendEmailBestEffort } from "@/server/email/safeSend";
 import { simpleEmail } from "@/server/email/templates/simple";
 import { Event } from "@/server/models/Event";
 import { PUBLIC_EVENT_STATUSES } from "./eventService";
@@ -45,8 +45,8 @@ async function writeMatchResult(
 ) {
   const match = await bindSession(Match.findById(matchId), session);
   if (!match) throw new NotFoundError("Match not found.");
-  if (match.status !== "SCHEDULED") {
-    throw new ConflictError("A result can only be recorded for a scheduled match with both competitors set.");
+  if (match.status !== "SCHEDULED" && match.status !== "LIVE" && match.status !== "DELAYED") {
+    throw new ConflictError("A result can only be recorded for an active or scheduled match with both competitors set.");
   }
   const competitorIds = [match.competitorARegistrationId, match.competitorBRegistrationId].map((id) => String(id));
   if (!competitorIds.includes(winnerRegistrationId)) {
@@ -85,7 +85,7 @@ async function advanceWinnerIfApplicable(
   session: DbSession
 ) {
   const bracket = await bindSession(Bracket.findById(bracketId), session);
-  if (!bracket || round + 1 >= bracket.roundsCount) return; // final match  nothing downstream
+  if (!bracket || bracket.format === "ROUND_ROBIN" || round + 1 >= bracket.roundsCount) return; // final match or round-robin — nothing downstream
 
   const { round: nextRound, order: nextOrder, slot } = nextSlot(round, order);
   const next = await bindSession(Match.findOne({ bracketId, round: nextRound, order: nextOrder }), session);
@@ -134,7 +134,7 @@ async function correctMatchResultInSession(
 
   const bracket = await bindSession(Bracket.findById(match.bracketId), session);
   let nextMatch = null;
-  if (bracket && match.round + 1 < bracket.roundsCount) {
+  if (bracket && bracket.format !== "ROUND_ROBIN" && match.round + 1 < bracket.roundsCount) {
     const { round: nextRound, order: nextOrder } = nextSlot(match.round, match.order);
     nextMatch = await bindSession(Match.findOne({ bracketId: match.bracketId, round: nextRound, order: nextOrder }), session);
   }
@@ -260,10 +260,17 @@ export async function updateMatchSchedule(
       ? await User.find({ _id: { $in: registrations.map((registration) => registration.userId) } }).select("email").lean()
       : [];
     await Promise.all([
-      ...profiles.map((profile) => notifyWhatsApp({ to: profile.mobile ?? "", body })),
+      ...profiles.map((profile) =>
+        notifyWhatsApp({ to: profile.mobile ?? "", body }).catch(() => undefined)
+      ),
       ...users
         .filter((user) => user.email)
-        .map((user) => getEmailAdapter().send({ to: user.email, ...boutMail })),
+        .map((user) =>
+          sendEmailBestEffort(
+            { to: user.email, ...boutMail },
+            { kind: "bout_scheduled", referenceId: `${matchId}:${String(user._id)}` }
+          )
+        ),
     ]);
     void reminder;
   }

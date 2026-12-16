@@ -47,23 +47,37 @@ describe("buildBracket", () => {
     expect(final?.competitorB).toBeNull();
   });
 
-  it("auto-resolves a single bye for an odd participant count (3)", () => {
-    const { matches } = buildBracket(["p1", "p2", "p3"]);
+  it("auto-resolves a single bye for an odd participant count (3) without deciding the final", () => {
+    const { matches, byeAssignments } = buildBracket(["p1", "p2", "p3"]);
     const round0 = matches.filter((m) => m.round === 0);
     const byeMatch = round0.find((m) => m.status === "BYE");
     expect(byeMatch).toBeDefined();
     expect(byeMatch?.winner).not.toBeNull();
+    expect(byeAssignments).toHaveLength(1);
+    expect(byeAssignments[0]?.recipientRegistrationId).toBe(byeMatch?.winner);
 
     const final = matches.find((m) => m.round === 1);
-    // The bye winner should already be pre-filled into the final.
+    // The bye winner should already be pre-filled into the final, waiting on the other semi.
     expect([final?.competitorA, final?.competitorB]).toContain(byeMatch?.winner);
+    expect(final?.status).toBe("PENDING");
+    expect(final?.winner).toBeNull();
   });
 
-  it("cascades consecutive byes forward for a very small field (2 real rounds needed, 5 participants)", () => {
-    const { matches, roundsCount } = buildBracket(["p1", "p2", "p3", "p4", "p5"]);
-    expect(roundsCount).toBe(3); // next power of two above 5 is 8
-    // All matches should have a defined status, none left inconsistent.
-    expect(matches.every((m) => ["PENDING", "SCHEDULED", "BYE", "COMPLETED"].includes(m.status))).toBe(true);
+  it("never creates fake BYEs in Round 1+ for any participant count (4..16, 47)", () => {
+    for (const n of [4, 5, 6, 7, 8, 9, 10, 12, 16, 47]) {
+      const ids = Array.from({ length: n }, (_, i) => `p${i + 1}`);
+      const { matches, roundsCount, byeAssignments } = buildBracket(ids);
+      const bracketSize = 2 ** roundsCount;
+      const byes = matches.filter((m) => m.status === "BYE");
+      const playable = matches.filter((m) => m.status !== "BYE");
+
+      expect(matches).toHaveLength(bracketSize - 1);
+      expect(byes).toHaveLength(bracketSize - n);
+      expect(byeAssignments).toHaveLength(bracketSize - n);
+      expect(byes.every((m) => m.round === 0)).toBe(true);
+      expect(playable).toHaveLength(n - 1);
+      expect(playable.every((m) => m.winner === null)).toBe(true);
+    }
   });
 
   it("every match has a valid winner only if COMPLETED or BYE", () => {
@@ -107,7 +121,8 @@ describe("canCorrectResult", () => {
     expect(canCorrectResult("PENDING")).toBe(true);
     expect(canCorrectResult("SCHEDULED")).toBe(true);
   });
-  it("blocks correcting once the downstream match has been decided", () => {
+  it("blocks correcting once the downstream match is live or decided", () => {
+    expect(canCorrectResult("LIVE")).toBe(false);
     expect(canCorrectResult("COMPLETED")).toBe(false);
     expect(canCorrectResult("BYE")).toBe(false);
   });

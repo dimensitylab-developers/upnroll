@@ -232,71 +232,97 @@ export async function undoScoreEvent(
   if (scorer.kind === "JUDGE_SESSION") await assertJudgeCanMutateMatch(scorer.judge, input.matchId);
   else assertAdmin(scorer.actor);
 
-  return withTransaction(async (session) => {
-    const existingUndo = await bindSession(
-      MatchScoreEvent.findOne({ matchId: input.matchId, idempotencyKey: input.idempotencyKey }),
-      session
-    ).lean();
-    if (existingUndo) {
-      const match = await loadMatchForScoring(input.matchId, session);
-      return { match, event: existingUndo, replayed: true as const };
-    }
+  try {
+    return await withTransaction(async (session) => {
+      const existingUndo = await bindSession(
+        MatchScoreEvent.findOne({ matchId: input.matchId, idempotencyKey: input.idempotencyKey }),
+        session
+      ).lean();
+      if (existingUndo) {
+        const match = await loadMatchForScoring(input.matchId, session);
+        return { match, event: existingUndo, replayed: true as const };
+      }
 
-    const match = await loadMatchForScoring(input.matchId, session);
-    if (!OPEN_FOR_SCORE.has(match.status)) throw new ConflictError("This match is not open for scoring.");
-    if (match.scoreVersion !== input.expectedVersion) {
+      const match = await loadMatchForScoring(input.matchId, session);
+      if (!OPEN_FOR_SCORE.has(match.status)) throw new ConflictError("This match is not open for scoring.");
+      if (match.scoreVersion !== input.expectedVersion) {
+        throw new ConflictError("Score was updated elsewhere. Refresh and try again.");
+      }
+
+      const original = await bindSession(MatchScoreEvent.findById(input.eventId), session);
+      if (!original || String(original.matchId) !== input.matchId) {
+        throw new NotFoundError("Score event not found.");
+      }
+      if (original.reversedByEventId) throw new ConflictError("That event was already undone.");
+      if (original.type === "UNDO" || original.type === "FINALIZE") {
+        throw new ValidationError("That event cannot be undone.");
+      }
+
+      const nextSeq = match.scoreEventSeq + 1;
+      const nextVersion = match.scoreVersion + 1;
+      if (original.side === "A") {
+        match.scoreA -= original.value;
+        if (original.type === "PENALTY") match.penaltiesA = Math.max(0, match.penaltiesA - 1);
+      } else if (original.side === "B") {
+        match.scoreB -= original.value;
+        if (original.type === "PENALTY") match.penaltiesB = Math.max(0, match.penaltiesB - 1);
+      }
+      match.scoreEventSeq = nextSeq;
+      match.scoreVersion = nextVersion;
+
+      const event = await bindSession(Event.findById(match.eventId), session).lean();
+      const rules = rulesFromEvent(event ?? {});
+      const provisional = provisionalWinnerFromScores({
+        rules,
+        scoreA: match.scoreA,
+        scoreB: match.scoreB,
+        registrationAId: match.competitorARegistrationId ? String(match.competitorARegistrationId) : null,
+        registrationBId: match.competitorBRegistrationId ? String(match.competitorBRegistrationId) : null,
+      });
+      match.provisionalWinnerRegistrationId = provisional.registrationId as unknown as MatchDoc["provisionalWinnerRegistrationId"];
+      match.provisionalResultMethod = provisional.method;
+
+      await match.save(sessionOpts(session));
+
+      const actorKind = scorer.kind === "ADMIN" ? "ADMIN" : "JUDGE_SESSION";
+      const actorId = scorer.kind === "ADMIN" ? scorer.actor.userId : scorer.judge.credentialId;
+      const [undo] = await MatchScoreEvent.create(
+        [
+          {
+            matchId: match._id,
+            eventId: match.eventId,
+            type: "UNDO",
+            side: original.side,
+            value: -original.value,
+            label: `Undo: ${original.label}`,
+            actorKind,
+            actorId,
+            sessionId: scorer.kind === "JUDGE_SESSION" ? scorer.judge.sessionId : null,
+            sequence: nextSeq,
+            matchVersion: nextVersion,
+            idempotencyKey: input.idempotencyKey,
+            reversesEventId: original._id,
+          },
+        ],
+        { session }
+      );
+      original.reversedByEventId = undo._id as unknown as typeof original.reversedByEventId;
+      await original.save(sessionOpts(session));
+
+      return { match, event: undo, replayed: false as const };
+    });
+  } catch (err) {
+    if (isDuplicateKey(err)) {
+      const existing = await MatchScoreEvent.findOne({
+        matchId: input.matchId,
+        idempotencyKey: input.idempotencyKey,
+      }).lean();
+      const match = await Match.findById(input.matchId);
+      if (existing && match) return { match, event: existing, replayed: true as const };
       throw new ConflictError("Score was updated elsewhere. Refresh and try again.");
     }
-
-    const original = await bindSession(MatchScoreEvent.findById(input.eventId), session);
-    if (!original || String(original.matchId) !== input.matchId) {
-      throw new NotFoundError("Score event not found.");
-    }
-    if (original.reversedByEventId) throw new ConflictError("That event was already undone.");
-    if (original.type === "UNDO" || original.type === "FINALIZE") {
-      throw new ValidationError("That event cannot be undone.");
-    }
-
-    const nextSeq = match.scoreEventSeq + 1;
-    const nextVersion = match.scoreVersion + 1;
-    if (original.side === "A") {
-      match.scoreA -= original.value;
-      if (original.type === "PENALTY") match.penaltiesA = Math.max(0, match.penaltiesA - 1);
-    } else if (original.side === "B") {
-      match.scoreB -= original.value;
-      if (original.type === "PENALTY") match.penaltiesB = Math.max(0, match.penaltiesB - 1);
-    }
-    match.scoreEventSeq = nextSeq;
-    match.scoreVersion = nextVersion;
-    await match.save(sessionOpts(session));
-
-    const actorKind = scorer.kind === "ADMIN" ? "ADMIN" : "JUDGE_SESSION";
-    const actorId = scorer.kind === "ADMIN" ? scorer.actor.userId : scorer.judge.credentialId;
-    const [undo] = await MatchScoreEvent.create(
-      [
-        {
-          matchId: match._id,
-          eventId: match.eventId,
-          type: "UNDO",
-          side: original.side,
-          value: -original.value,
-          label: `Undo: ${original.label}`,
-          actorKind,
-          actorId,
-          sessionId: scorer.kind === "JUDGE_SESSION" ? scorer.judge.sessionId : null,
-          sequence: nextSeq,
-          matchVersion: nextVersion,
-          idempotencyKey: input.idempotencyKey,
-          reversesEventId: original._id,
-        },
-      ],
-      { session }
-    );
-    original.reversedByEventId = undo._id as unknown as typeof original.reversedByEventId;
-    await original.save(sessionOpts(session));
-
-    return { match, event: undo, replayed: false as const };
-  });
+    throw err;
+  }
 }
 
 async function advanceWinnerIfApplicable(
@@ -307,7 +333,7 @@ async function advanceWinnerIfApplicable(
   session: DbSession
 ) {
   const bracket = await bindSession(Bracket.findById(bracketId), session);
-  if (!bracket || round + 1 >= bracket.roundsCount) return;
+  if (!bracket || bracket.format === "ROUND_ROBIN" || round + 1 >= bracket.roundsCount) return;
 
   const { round: nextRound, order: nextOrder, slot } = nextSlot(round, order);
   const next = await bindSession(Match.findOne({ bracketId, round: nextRound, order: nextOrder }), session);
@@ -337,154 +363,169 @@ export async function finalizeMatchResult(
   if (scorer.kind === "JUDGE_SESSION") await assertJudgeCanMutateMatch(scorer.judge, input.matchId);
   else assertAdmin(scorer.actor);
 
-  return withTransaction(async (session) => {
-    const existing = await bindSession(
-      MatchScoreEvent.findOne({ matchId: input.matchId, idempotencyKey: input.idempotencyKey }),
-      session
-    ).lean();
-    if (existing) {
+  try {
+    return await withTransaction(async (session) => {
+      const existing = await bindSession(
+        MatchScoreEvent.findOne({ matchId: input.matchId, idempotencyKey: input.idempotencyKey }),
+        session
+      ).lean();
+      if (existing) {
+        const match = await loadMatchForScoring(input.matchId, session);
+        return { match, replayed: true as const };
+      }
+
       const match = await loadMatchForScoring(input.matchId, session);
-      return { match, replayed: true as const };
-    }
-
-    const match = await loadMatchForScoring(input.matchId, session);
-    if (match.status === "COMPLETED" && match.resultKind === "OFFICIAL") {
-      // Repeated finalization must not duplicate side-effects.
-      return { match, replayed: true as const };
-    }
-    if (!OPEN_FOR_SCORE.has(match.status) && match.status !== "COMPLETED") {
-      throw new ConflictError("This match cannot be finalized in its current state.");
-    }
-    if (match.scoreVersion !== input.expectedVersion) {
-      throw new ConflictError("Score was updated elsewhere. Refresh and try again.");
-    }
-
-    const event = await bindSession(Event.findById(match.eventId), session).lean();
-    const rules = rulesFromEvent(event ?? {});
-    if (!isScoringRulesReady(rules)) {
-      throw new ConflictError("Cannot finalize: scoring rules are not configured for this tournament.");
-    }
-
-    const outcome = rules.outcomes.find((o) => o.code === input.outcomeCode);
-    if (!outcome) throw new ValidationError("Unknown result outcome for this tournament.");
-
-    let winnerId = input.winnerRegistrationId ?? null;
-    let method = outcome.label;
-
-    if (outcome.code === "POINTS" || (rules.winByHighestScore && outcome.code === "POINTS")) {
-      const provisional = provisionalWinnerFromScores({
-        rules,
-        scoreA: match.scoreA,
-        scoreB: match.scoreB,
-        registrationAId: match.competitorARegistrationId ? String(match.competitorARegistrationId) : null,
-        registrationBId: match.competitorBRegistrationId ? String(match.competitorBRegistrationId) : null,
-      });
-      if (!provisional.ready) {
-        throw new ValidationError(provisional.reason ?? "Cannot finalize on points yet.");
+      if (match.status === "COMPLETED" && match.resultKind === "OFFICIAL") {
+        // Repeated finalization must not duplicate side-effects.
+        return { match, replayed: true as const };
       }
-      winnerId = provisional.registrationId;
-      method = provisional.method || outcome.label;
-    } else if (outcome.requiresExplicitWinner) {
-      if (!winnerId) throw new ValidationError("An explicit winner is required for this outcome.");
-    }
-
-    if (winnerId) {
-      const competitorIds = [match.competitorARegistrationId, match.competitorBRegistrationId].map((id) => String(id));
-      if (!competitorIds.includes(winnerId)) {
-        throw new ValidationError("The winner must be one of this match's two competitors.");
+      if (!OPEN_FOR_SCORE.has(match.status) && match.status !== "COMPLETED") {
+        throw new ConflictError("This match cannot be finalized in its current state.");
       }
-    }
+      if (match.scoreVersion !== input.expectedVersion) {
+        throw new ConflictError("Score was updated elsewhere. Refresh and try again.");
+      }
 
-    const effectsKey = `finalize:${input.matchId}:v${match.scoreVersion + 1}`;
-    if (match.effectsAppliedKey === effectsKey) {
-      return { match, replayed: true as const };
-    }
+      const event = await bindSession(Event.findById(match.eventId), session).lean();
+      const rules = rulesFromEvent(event ?? {});
+      if (!isScoringRulesReady(rules)) {
+        throw new ConflictError("Cannot finalize: scoring rules are not configured for this tournament.");
+      }
 
-    const nextSeq = match.scoreEventSeq + 1;
-    const nextVersion = match.scoreVersion + 1;
-    const actorKind = scorer.kind === "ADMIN" ? "ADMIN" : "JUDGE_SESSION";
-    const actorId = scorer.kind === "ADMIN" ? scorer.actor.userId : scorer.judge.credentialId;
+      const outcome = rules.outcomes.find((o) => o.code === input.outcomeCode);
+      if (!outcome) throw new ValidationError("Unknown result outcome for this tournament.");
 
-    match.status = "COMPLETED";
-    match.resultKind = "OFFICIAL";
-    match.winnerRegistrationId = winnerId as unknown as MatchDoc["winnerRegistrationId"];
-    match.resultMethod = method;
-    match.resultRecordedAt = new Date();
-    match.finalizedAt = new Date();
-    match.finalizedByKind = actorKind;
-    match.finalizedById = actorId as unknown as MatchDoc["finalizedById"];
-    if (scorer.kind === "ADMIN") {
-      match.resultRecordedBy = scorer.actor.userId as unknown as MatchDoc["resultRecordedBy"];
-    }
-    match.scoreEventSeq = nextSeq;
-    match.scoreVersion = nextVersion;
-    match.effectsAppliedKey = effectsKey;
-    await match.save(sessionOpts(session));
+      let winnerId = input.winnerRegistrationId ?? null;
+      let method = outcome.label;
 
-    if (winnerId) {
-      await advanceWinnerIfApplicable(
-        match.bracketId.toString(),
-        match.round,
-        match.order,
-        winnerId,
+      if (outcome.code === "POINTS" || (rules.winByHighestScore && outcome.code === "POINTS")) {
+        const provisional = provisionalWinnerFromScores({
+          rules,
+          scoreA: match.scoreA,
+          scoreB: match.scoreB,
+          registrationAId: match.competitorARegistrationId ? String(match.competitorARegistrationId) : null,
+          registrationBId: match.competitorBRegistrationId ? String(match.competitorBRegistrationId) : null,
+        });
+        if (!provisional.ready) {
+          throw new ValidationError(provisional.reason ?? "Cannot finalize on points yet.");
+        }
+        winnerId = provisional.registrationId;
+        method = provisional.method || outcome.label;
+      } else if (outcome.requiresExplicitWinner) {
+        if (!winnerId) throw new ValidationError("An explicit winner is required for this outcome.");
+      }
+
+      if (winnerId) {
+        const competitorIds = [match.competitorARegistrationId, match.competitorBRegistrationId].map((id) => String(id));
+        if (!competitorIds.includes(winnerId)) {
+          throw new ValidationError("The winner must be one of this match's two competitors.");
+        }
+      }
+
+      const effectsKey = `finalize:${input.matchId}:v${match.scoreVersion + 1}`;
+      if (match.effectsAppliedKey === effectsKey) {
+        return { match, replayed: true as const };
+      }
+
+      const nextSeq = match.scoreEventSeq + 1;
+      const nextVersion = match.scoreVersion + 1;
+      const actorKind = scorer.kind === "ADMIN" ? "ADMIN" : "JUDGE_SESSION";
+      const actorId = scorer.kind === "ADMIN" ? scorer.actor.userId : scorer.judge.credentialId;
+
+      match.status = "COMPLETED";
+      match.resultKind = "OFFICIAL";
+      match.winnerRegistrationId = winnerId as unknown as MatchDoc["winnerRegistrationId"];
+      match.resultMethod = method;
+      match.resultRecordedAt = new Date();
+      match.finalizedAt = new Date();
+      match.finalizedByKind = actorKind;
+      match.finalizedById = actorId as unknown as MatchDoc["finalizedById"];
+      if (scorer.kind === "ADMIN") {
+        match.resultRecordedBy = scorer.actor.userId as unknown as MatchDoc["resultRecordedBy"];
+      }
+      match.scoreEventSeq = nextSeq;
+      match.scoreVersion = nextVersion;
+      match.effectsAppliedKey = effectsKey;
+      await match.save(sessionOpts(session));
+
+      if (winnerId) {
+        await advanceWinnerIfApplicable(
+          match.bracketId.toString(),
+          match.round,
+          match.order,
+          winnerId,
+          session
+        );
+      }
+
+      await MatchScoreEvent.create(
+        [
+          {
+            matchId: match._id,
+            eventId: match.eventId,
+            type: "FINALIZE",
+            side: null,
+            value: 0,
+            label: method,
+            actorKind,
+            actorId,
+            sessionId: scorer.kind === "JUDGE_SESSION" ? scorer.judge.sessionId : null,
+            sequence: nextSeq,
+            matchVersion: nextVersion,
+            idempotencyKey: input.idempotencyKey,
+            meta: { outcomeCode: input.outcomeCode, winnerRegistrationId: winnerId, effectsKey },
+          },
+        ],
+        { session }
+      );
+
+      await writeAuditLog(
+        {
+          actorId,
+          action: "MATCH_RESULT_FINALIZED",
+          targetType: "Match",
+          targetId: input.matchId,
+          after: { winnerRegistrationId: winnerId, method, actorKind, effectsKey },
+        },
         session
       );
-    }
 
-    await MatchScoreEvent.create(
-      [
+      // Durable side-effect intents (processed outside the request when possible).
+      await enqueueOutboxJob(
         {
-          matchId: match._id,
-          eventId: match.eventId,
-          type: "FINALIZE",
-          side: null,
-          value: 0,
-          label: method,
-          actorKind,
-          actorId,
-          sessionId: scorer.kind === "JUDGE_SESSION" ? scorer.judge.sessionId : null,
-          sequence: nextSeq,
-          matchVersion: nextVersion,
-          idempotencyKey: input.idempotencyKey,
-          meta: { outcomeCode: input.outcomeCode, winnerRegistrationId: winnerId, effectsKey },
+          type: "RANKINGS_RECALC",
+          idempotencyKey: `rankings-after-${effectsKey}`,
+          runAt: new Date(),
+          payload: { reason: "match_finalized", matchId: input.matchId, effectsKey },
         },
-      ],
-      { session }
-    );
+        session
+      );
+      await enqueueOutboxJob(
+        {
+          type: "MATCH_RESULT_NOTIFY",
+          idempotencyKey: `notify-result-${effectsKey}`,
+          runAt: new Date(),
+          payload: { matchId: input.matchId, effectsKey },
+        },
+        session
+      );
 
-    await writeAuditLog(
-      {
-        actorId,
-        action: "MATCH_RESULT_FINALIZED",
-        targetType: "Match",
-        targetId: input.matchId,
-        after: { winnerRegistrationId: winnerId, method, actorKind, effectsKey },
-      },
-      session
-    );
-
-    // Durable side-effect intents (processed outside the request when possible).
-    await enqueueOutboxJob(
-      {
-        type: "RANKINGS_RECALC",
-        idempotencyKey: `rankings-after-${effectsKey}`,
-        runAt: new Date(),
-        payload: { reason: "match_finalized", matchId: input.matchId, effectsKey },
-      },
-      session
-    );
-    await enqueueOutboxJob(
-      {
-        type: "MATCH_RESULT_NOTIFY",
-        idempotencyKey: `notify-result-${effectsKey}`,
-        runAt: new Date(),
-        payload: { matchId: input.matchId, effectsKey },
-      },
-      session
-    );
-
-    return { match, replayed: false as const };
-  });
+      return { match, replayed: false as const };
+    });
+  } catch (err) {
+    if (isDuplicateKey(err)) {
+      const existing = await MatchScoreEvent.findOne({
+        matchId: input.matchId,
+        idempotencyKey: input.idempotencyKey,
+      }).lean();
+      const match = await Match.findById(input.matchId);
+      if (match && (existing || (match.status === "COMPLETED" && match.resultKind === "OFFICIAL"))) {
+        return { match, replayed: true as const };
+      }
+      throw new ConflictError("Score was updated elsewhere. Refresh and try again.");
+    }
+    throw err;
+  }
 }
 
 export async function updateEventScoringRules(actor: Actor, eventId: string, rules: ScoringRulesConfig) {
@@ -524,9 +565,14 @@ export async function adminCorrectOfficialResult(
       throw new ConflictError("Only an official completed result can be corrected this way.");
     }
 
+    const competitorIds = [match.competitorARegistrationId, match.competitorBRegistrationId].map((id) => String(id));
+    if (!competitorIds.includes(input.newWinnerRegistrationId)) {
+      throw new ValidationError("The winner must be one of this match's two competitors.");
+    }
+
     const bracket = await bindSession(Bracket.findById(match.bracketId), session);
     let nextMatch = null;
-    if (bracket && match.round + 1 < bracket.roundsCount) {
+    if (bracket && bracket.format !== "ROUND_ROBIN" && match.round + 1 < bracket.roundsCount) {
       const { round: nextRound, order: nextOrder } = nextSlot(match.round, match.order);
       nextMatch = await bindSession(Match.findOne({ bracketId: match.bracketId, round: nextRound, order: nextOrder }), session);
     }

@@ -19,6 +19,7 @@ import { requireObjectId } from "@/server/validation/objectId";
 import { getDefaultPaymentOption, getPaymentOption } from "./paymentOptionService";
 import { redeemReservedCouponInSession } from "./couponService";
 import { assertDivisionEligibility } from "./registrationEligibility";
+import { validateWeightClassChange, type BeltPromotionRecord } from "./championshipEngine";
 
 function resolveFeeMinorUnits(
   event: { paymentInstructions?: { feeMinorUnits: number } | null },
@@ -69,6 +70,68 @@ export async function createRegistration(
 
       const profile = await bindSession(FighterProfile.findOne({ userId }), session);
       assertDivisionEligibility(division, profile);
+
+      // Part 3: Prevent changing weight class between championship events unless promoted.
+      const targetWeightBand = (division.weightBand ?? "").trim();
+      if (profile && targetWeightBand) {
+        const priorRegs = await bindSession(
+          Registration.find({
+            userId,
+            eventId: { $ne: event._id },
+            status: { $in: ["CONFIRMED", "PENDING_VERIFICATION"] },
+          }).sort({ createdAt: -1 }),
+          session
+        ).lean();
+
+        let priorWeightBand = (profile.lockedWeightBand ?? "").trim() || null;
+        let priorEventNumber: number | null = null;
+        if (priorRegs.length > 0) {
+          const lastPrior = priorRegs[0]!;
+          const [lastDiv, lastEv] = [
+            await bindSession(Division.findById(lastPrior.divisionId).select("weightBand"), session).lean(),
+            await bindSession(Event.findById(lastPrior.eventId).select("eventNumber"), session).lean(),
+          ];
+          if (lastDiv?.weightBand) priorWeightBand = lastDiv.weightBand;
+          if (lastEv?.eventNumber) priorEventNumber = lastEv.eventNumber;
+        }
+
+        const promotions: BeltPromotionRecord[] = (profile.promotionHistory ?? []).map((p) => ({
+          fromBelt: p.fromBelt,
+          toBelt: p.toBelt,
+          fromLevel: p.fromLevel as "BEGINNER" | "INTERMEDIATE",
+          toLevel: p.toLevel as "BEGINNER" | "INTERMEDIATE",
+          effectiveEventNumber: p.effectiveEventNumber as 2 | 3 | 4,
+          promotedAt: p.promotedAt ? new Date(p.promotedAt).toISOString() : new Date().toISOString(),
+          fromWeightBand: p.fromWeightBand ?? "",
+          toWeightBand: p.toWeightBand ?? "",
+        }));
+
+        const weightCheck = validateWeightClassChange({
+          priorWeightBand,
+          priorEventNumber,
+          targetWeightBand,
+          targetEventNumber: event.eventNumber ?? null,
+          promotions,
+        });
+        if (!weightCheck.allowed) {
+          throw new ValidationError(
+            weightCheck.reason ?? "You cannot change your weight class between events unless promoted."
+          );
+        }
+
+        if (!profile.lockedWeightBand) {
+          profile.lockedWeightBand = targetWeightBand;
+        }
+        profile.weightClassHistory.push({
+          eventId: event._id,
+          eventNumber: event.eventNumber ?? null,
+          weightBand: targetWeightBand,
+          experienceLevel: division.experienceLevel ?? "",
+          reason: priorWeightBand && priorWeightBand !== targetWeightBand ? "Promotion weight change" : "Event registration",
+          recordedAt: now,
+        });
+        await profile.save(sessionOpts(session));
+      }
 
       // Server-authoritative payment selection  never trust client fee/option.
       let paymentOption = await getDefaultPaymentOption(String(event._id));

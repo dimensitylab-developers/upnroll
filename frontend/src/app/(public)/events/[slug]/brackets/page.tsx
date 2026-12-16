@@ -62,7 +62,11 @@ async function DivisionBrackets({ eventId }: { eventId: string }) {
         {published.map((bracket) => (
           <div key={String(bracket.bracket._id)}>
             <h2 className="text-display copy-slab mb-4 text-xl font-semibold">{bracket.division.name}</h2>
-            <BracketView matches={bracket.matches} roundsCount={bracket.bracket.roundsCount} />
+            <BracketView
+              matches={bracket.matches}
+              roundsCount={bracket.bracket.roundsCount}
+              format={bracket.bracket.format}
+            />
           </div>
         ))}
       </div>

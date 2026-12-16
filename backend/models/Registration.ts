@@ -53,6 +53,8 @@ registrationSchema.index(
   { userId: 1, divisionId: 1 },
   { unique: true, partialFilterExpression: { status: { $in: ACTIVE_REGISTRATION_STATUSES } } }
 );
+registrationSchema.index({ status: 1, divisionId: 1, userId: 1 });
+registrationSchema.index({ userId: 1, eventId: 1, status: 1 });
 
 export type RegistrationDoc = InferSchemaType<typeof registrationSchema>;
 

@@ -3,6 +3,7 @@ import { requireActor } from "@/server/auth/session";
 import { NotFoundError, ValidationError } from "@/server/http/errors";
 import { getFighterForAdmin } from "@/server/services/fighterService";
 import { FighterRecord } from "@/features/admin/fighter-record";
+import { BeltPromotionCard } from "@/features/admin/belt-promotion-card";
 import { PageBackLink } from "@/components/layout/page-back-link";
 
 /** Session/DB-bound route  allow blocking navigation under Cache Components. */
@@ -39,6 +40,14 @@ export default async function AdminFighterDetailPage({
       </section>
 
       <FighterRecord fighter={fighter} />
+
+      <BeltPromotionCard
+        userId={fighter.userId}
+        currentBelt={fighter.beltRank}
+        lockedWeightBand={fighter.lockedWeightBand}
+        promotionHistory={fighter.promotionHistory}
+        weightClassHistory={fighter.weightClassHistory}
+      />
     </div>
   );
 }

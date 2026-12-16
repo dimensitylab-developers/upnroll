@@ -11,7 +11,11 @@ import { verifyPassword } from "@/server/auth/password";
 import { packCookieValue, unpackCookieValue } from "./cookies";
 import { JUDGE_SESSION_COOKIE_NAME, JUDGE_SESSION_MAX_AGE_SECONDS } from "./judge-cookie-name";
 import { UnauthorizedError, ForbiddenError, ConflictError } from "@/server/http/errors";
-import { checkRateLimit } from "@/server/http/rateLimit";
+import {
+  checkDistributedAuthRateLimit,
+  recordAuthFailure,
+  resetAuthFailures,
+} from "@/server/http/rateLimit";
 import { writeAuditLog } from "@/server/audit/log";
 
 export type JudgeActor = Readonly<{
@@ -29,19 +33,35 @@ function hashToken(rawToken: string): string {
 
 const SCORABLE = new Set(["SCHEDULED", "LIVE", "DELAYED"]);
 
-export async function loginJudge(username: string, password: string, userAgent?: string): Promise<JudgeActor> {
-  const rate = checkRateLimit(`judge-login:${username.trim().toLowerCase()}`);
+export async function loginJudge(
+  username: string,
+  password: string,
+  userAgent?: string,
+  clientIp = "unknown"
+): Promise<JudgeActor> {
+  const normalizedUser = username.trim().toLowerCase();
+  const rate = await checkDistributedAuthRateLimit({
+    action: "judge-login",
+    ip: clientIp,
+    accountKey: normalizedUser || undefined,
+  });
   if (!rate.allowed) throw new UnauthorizedError("Invalid username or password.");
 
   await connectDB();
   const credential = await MatchJudgeCredential.findOne({ username: username.trim() });
   // Generic error  do not reveal which field failed.
   if (!credential || credential.status !== "ACTIVE") {
+    await recordAuthFailure("judge-login", normalizedUser);
     throw new UnauthorizedError("Invalid username or password.");
   }
 
   const ok = await verifyPassword(password, credential.passwordHash);
-  if (!ok) throw new UnauthorizedError("Invalid username or password.");
+  if (!ok) {
+    await recordAuthFailure("judge-login", normalizedUser);
+    throw new UnauthorizedError("Invalid username or password.");
+  }
+
+  await resetAuthFailures("judge-login", normalizedUser);
 
   const match = await Match.findById(credential.matchId).select("status").lean();
   if (!match || !SCORABLE.has(match.status)) {

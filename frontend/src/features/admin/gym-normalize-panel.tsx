@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState } from "react";
+import Link from "next/link";
 import {
   renameEventAcademyAction,
   setGrapplerAcademyAction,
@@ -94,29 +95,32 @@ function GrapplerAcademyRow({ eventId, row }: { eventId: string; row: EventGymRo
 }
 
 /** After registration closes: merge / edit gym names so brackets treat teammates as the same gym. */
-export function GymNormalizePanel({ eventId, rows }: { eventId: string; rows: EventGymRowView[] }) {
-  const [filter, setFilter] = useState("");
-  const unique = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const row of rows) {
-      const key = row.academy.trim();
-      if (!key) continue;
-      counts.set(key, (counts.get(key) ?? 0) + 1);
-    }
-    return [...counts.entries()]
-      .map(([academy, count]) => ({ academy, count }))
-      .sort((a, b) => b.count - a.count || a.academy.localeCompare(b.academy));
-  }, [rows]);
-
-  const filteredRows = useMemo(() => {
-    const needle = filter.trim().toLowerCase();
-    if (!needle) return rows;
-    return rows.filter((row) =>
-      [row.displayName, row.academy, row.divisionName].join(" ").toLowerCase().includes(needle)
-    );
-  }, [filter, rows]);
-
-  if (rows.length === 0) {
+export function GymNormalizePanel({
+  eventId,
+  uniqueAcademies,
+  rows,
+  totalRows,
+  filteredTotal,
+  page,
+  totalPages,
+  pageSize,
+  initialSearch,
+  prevHref,
+  nextHref,
+}: {
+  eventId: string;
+  uniqueAcademies: { academy: string; count: number }[];
+  rows: EventGymRowView[];
+  totalRows: number;
+  filteredTotal: number;
+  page: number;
+  totalPages: number;
+  pageSize: number;
+  initialSearch: string;
+  prevHref: string | null;
+  nextHref: string | null;
+}) {
+  if (totalRows === 0) {
     return <p className="text-sm text-muted-foreground">No confirmed registrations on this event yet.</p>;
   }
 
@@ -124,14 +128,16 @@ export function GymNormalizePanel({ eventId, rows }: { eventId: string; rows: Ev
     <div className="space-y-8">
       <section className="space-y-3">
         <div>
-          <h2 className="text-display text-xl font-semibold uppercase tracking-wide">Merge gym names</h2>
+          <h2 className="text-display text-xl font-semibold uppercase tracking-wide">
+            Merge gym names ({uniqueAcademies.length})
+          </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Same gym typed differently (for example FLOWING TIGERS vs FLOWING TIGER MMA) breaks teammate pairing.
             Rename the odd spellings to one canonical name for everyone on this event.
           </p>
         </div>
         <ul className="space-y-3">
-          {unique.map((entry) => (
+          {uniqueAcademies.map((entry) => (
             <AcademyRenameRow
               key={entry.academy}
               eventId={eventId}
@@ -139,26 +145,41 @@ export function GymNormalizePanel({ eventId, rows }: { eventId: string; rows: Ev
               count={entry.count}
             />
           ))}
-          {unique.length === 0 ? (
+          {uniqueAcademies.length === 0 ? (
             <p className="text-sm text-muted-foreground">Every confirmed grappler still has a blank academy.</p>
           ) : null}
         </ul>
       </section>
 
-      <section className="space-y-3">
+      <section id="per-grappler" className="space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-display text-xl font-semibold uppercase tracking-wide">Per grappler</h2>
+            <h2 className="text-display text-xl font-semibold uppercase tracking-wide">
+              Per grappler ({filteredTotal})
+            </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Edit one athlete at a time when only a single name needs fixing.
+              Edit one athlete at a time (Page {page} of {totalPages}).
             </p>
           </div>
-          <Input
-            value={filter}
-            onChange={(event) => setFilter(event.target.value)}
-            placeholder="Filter by name or gym"
-            className="max-w-xs border-2 border-black"
-          />
+          <form action={`/admin/events/${eventId}/gyms#per-grappler`} method="get" className="flex items-center gap-1.5">
+            <Input
+              name="q"
+              defaultValue={initialSearch}
+              placeholder="Filter by name or gym"
+              className="max-w-xs border-2 border-black"
+            />
+            <Button type="submit" size="sm">
+              Find
+            </Button>
+            {initialSearch ? (
+              <Link
+                href={`/admin/events/${eventId}/gyms#per-grappler`}
+                className="border-2 border-black bg-white px-2.5 py-2 text-xs font-semibold uppercase tracking-wider"
+              >
+                Clear
+              </Link>
+            ) : null}
+          </form>
         </div>
         <div className="overflow-x-auto border-2 border-black bg-white shadow-[4px_4px_0_0_#000]">
           <table className="w-full min-w-[36rem] text-left text-sm">
@@ -169,12 +190,47 @@ export function GymNormalizePanel({ eventId, rows }: { eventId: string; rows: Ev
               </tr>
             </thead>
             <tbody>
-              {filteredRows.map((row) => (
+              {rows.map((row) => (
                 <GrapplerAcademyRow key={row.registrationId} eventId={eventId} row={row} />
               ))}
+              {rows.length === 0 ? (
+                <tr>
+                  <td colSpan={2} className="px-3 py-6 text-center text-sm text-muted-foreground">
+                    No matching grapplers on this page.
+                  </td>
+                </tr>
+              ) : null}
             </tbody>
           </table>
         </div>
+
+        {totalPages > 1 ? (
+          <nav aria-label="Gym roster pagination" className="flex items-center justify-between text-xs">
+            {prevHref ? (
+              <Link
+                href={prevHref}
+                className="border-2 border-black bg-white px-3 py-1.5 font-semibold uppercase tracking-wider"
+              >
+                ← Previous {pageSize}
+              </Link>
+            ) : (
+              <span />
+            )}
+            <span className="text-muted-foreground">
+              Page {page} of {totalPages}
+            </span>
+            {nextHref ? (
+              <Link
+                href={nextHref}
+                className="border-2 border-black bg-white px-3 py-1.5 font-semibold uppercase tracking-wider"
+              >
+                Next {pageSize} →
+              </Link>
+            ) : (
+              <span />
+            )}
+          </nav>
+        ) : null}
       </section>
     </div>
   );

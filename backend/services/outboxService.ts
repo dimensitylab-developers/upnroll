@@ -148,9 +148,25 @@ export async function processOutboxJob(jobId: string) {
         await recalculateRankingsSystem();
         break;
       }
-      case "EMAIL_DISPATCH":
-        // Handled inside notification helpers; standalone email jobs optional.
+      case "EMAIL_DISPATCH": {
+        const { getEmailAdapter } = await import("@/server/email/console");
+        const payload = (job.payload ?? {}) as {
+          to?: string;
+          subject?: string;
+          body?: string;
+          html?: string;
+        };
+        if (!payload.to || !payload.subject || !payload.body) {
+          throw new Error("EMAIL_DISPATCH job is missing required email fields.");
+        }
+        await getEmailAdapter().send({
+          to: payload.to,
+          subject: payload.subject,
+          body: payload.body,
+          html: payload.html,
+        });
         break;
+      }
       default:
         throw new Error(`Unknown outbox job type: ${job.type}`);
     }

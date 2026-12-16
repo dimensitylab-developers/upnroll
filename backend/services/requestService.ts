@@ -6,7 +6,7 @@ import { Division } from "@/server/models/Division";
 import { Event } from "@/server/models/Event";
 import { RegistrationRequest } from "@/server/models/RegistrationRequest";
 import { User } from "@/server/models/User";
-import { getEmailAdapter } from "@/server/email/console";
+import { sendEmailBestEffort } from "@/server/email/safeSend";
 import { simpleEmail } from "@/server/email/templates/simple";
 import { writeAuditLog } from "@/server/audit/log";
 import { isActiveRegistration } from "./registrationStateMachine";
@@ -149,7 +149,10 @@ export async function decideRequest(actor: Actor, requestId: string, decision: "
       cta: { label: "Open grappler dashboard", href: "/grappler/dashboard" },
       preheader: bodyText,
     });
-    await getEmailAdapter().send({ to: user.email, ...requestMail });
+    await sendEmailBestEffort(
+      { to: user.email, ...requestMail },
+      { kind: `request_${decision.toLowerCase()}`, referenceId: String(updated._id) }
+    );
   }
 
   return updated;

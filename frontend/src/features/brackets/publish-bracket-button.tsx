@@ -29,7 +29,8 @@ export function PublishBracketButton({ eventId, bracketId }: { eventId: string; 
         <AlertDialogHeader>
           <AlertDialogTitle>Publish this bracket?</AlertDialogTitle>
           <AlertDialogDescription>
-            This makes the bracket visible to the public and locks in the current matchups. This can&apos;t be undone.
+            This makes the bracket visible to the public and enables mat scheduling &amp; reminders. You can still
+            unpublish back to draft before any match starts or is scored.
           </AlertDialogDescription>
         </AlertDialogHeader>
         {state.error && <p className="text-sm text-primary">{state.error}</p>}

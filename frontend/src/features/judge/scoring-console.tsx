@@ -130,6 +130,7 @@ export function ScoringConsole(props: ConsoleProps) {
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [activeSide, setActiveSide] = useState<"A" | "B">("A");
+  const [pendingOutcome, setPendingOutcome] = useState<{ code: string; label: string } | null>(null);
   const versionRef = useRef(props.scoreVersion);
   useEffect(() => {
     versionRef.current = props.scoreVersion;
@@ -187,6 +188,7 @@ export function ScoringConsole(props: ConsoleProps) {
   };
 
   const busy = Boolean(pendingKey);
+  const isCompleted = props.status === "COMPLETED";
   const lastReversible = [...props.timeline]
     .reverse()
     .find((e) => !e.reversedByEventId && e.type !== "UNDO" && e.type !== "FINALIZE");
@@ -288,7 +290,7 @@ export function ScoringConsole(props: ConsoleProps) {
                 <button
                   key={p.code}
                   type="button"
-                  disabled={busy || !props.rulesReady}
+                  disabled={busy || isCompleted || !props.rulesReady}
                   onClick={() => score(activeSide, p.code, "POINT")}
                   className={cn(
                     "min-h-11 border-2 border-black px-3 py-2 text-xs font-semibold uppercase tracking-wider shadow-[3px_3px_0_0_#c8102e] transition-colors",
@@ -311,7 +313,7 @@ export function ScoringConsole(props: ConsoleProps) {
                 <button
                   key={p.code}
                   type="button"
-                  disabled={busy || !props.rulesReady}
+                  disabled={busy || isCompleted || !props.rulesReady}
                   onClick={() => score(activeSide, p.code, "PENALTY")}
                   className={cn(
                     "min-h-11 border-2 border-black px-3 py-2 text-xs font-semibold uppercase tracking-wider shadow-[3px_3px_0_0_#000] transition-colors",
@@ -337,26 +339,19 @@ export function ScoringConsole(props: ConsoleProps) {
         <div className="mt-3 flex flex-wrap gap-2">
           {props.rules.outcomes.map((o) => {
             const needsWinner = o.requiresExplicitWinner;
-            const winner = needsWinner && props.provisionalWinnerId ? props.provisionalWinnerId : null;
+            const missingCompetitors = !props.registrationAId || !props.registrationBId;
             return (
               <button
                 key={o.code}
                 type="button"
-                disabled={busy || !props.rulesReady || (needsWinner && !winner && !props.registrationAId)}
+                disabled={busy || isCompleted || !props.rulesReady || (needsWinner && missingCompetitors)}
                 onClick={() => {
-                  if (needsWinner && !winner) {
-                    const pickA = window.confirm(
-                      `Winner: ${props.competitorAName}? Cancel for ${props.competitorBName}.`
-                    );
-                    const w = pickA ? props.registrationAId : props.registrationBId;
-                    if (!w) {
-                      setError("Winner is required for this outcome.");
-                      return;
-                    }
-                    finalize(o.code, w);
+                  if (needsWinner) {
+                    setPendingOutcome({ code: o.code, label: o.label });
                     return;
                   }
-                  finalize(o.code, winner);
+                  setPendingOutcome(null);
+                  finalize(o.code, null);
                 }}
                 className="min-h-11 border-2 border-black bg-black px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white shadow-[4px_4px_0_0_#c8102e] disabled:opacity-50"
               >
@@ -365,12 +360,56 @@ export function ScoringConsole(props: ConsoleProps) {
             );
           })}
         </div>
+        {pendingOutcome && !isCompleted && (
+          <div className="mt-4 border-2 border-black bg-[#f7f4ef] p-4 shadow-[4px_4px_0_0_#000]">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-red">
+              Confirm winner — {pendingOutcome.label}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Select the official winner explicitly (points leader is never auto-selected for this outcome).
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={busy || !props.registrationAId}
+                onClick={() => {
+                  const chosen = pendingOutcome.code;
+                  setPendingOutcome(null);
+                  finalize(chosen, props.registrationAId);
+                }}
+                className="min-h-11 border-2 border-black bg-brand-red px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white shadow-[3px_3px_0_0_#000] disabled:opacity-50"
+              >
+                {props.competitorAName} (Corner A)
+              </button>
+              <button
+                type="button"
+                disabled={busy || !props.registrationBId}
+                onClick={() => {
+                  const chosen = pendingOutcome.code;
+                  setPendingOutcome(null);
+                  finalize(chosen, props.registrationBId);
+                }}
+                className="min-h-11 border-2 border-black bg-black px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white shadow-[3px_3px_0_0_#c8102e] disabled:opacity-50"
+              >
+                {props.competitorBName} (Corner B)
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setPendingOutcome(null)}
+                className="min-h-11 border-2 border-black bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider text-black"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="border-2 border-black bg-white p-4 shadow-[4px_4px_0_0_#000]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold uppercase tracking-wider">Timeline</h2>
-          {lastReversible && (
+          {lastReversible && !isCompleted && (
             <Button
               type="button"
               size="sm"
