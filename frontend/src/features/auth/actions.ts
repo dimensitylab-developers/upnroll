@@ -9,7 +9,11 @@ import { FighterProfile } from "@/server/models/FighterProfile";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { createSession, destroySession, getSession } from "@/server/auth/session";
 import { writeAuditLog } from "@/server/audit/log";
-import { checkRateLimit } from "@/server/http/rateLimit";
+import {
+  checkDistributedAuthRateLimit,
+  recordAuthFailure,
+  resetAuthFailures,
+} from "@/server/http/rateLimit";
 import { getClientIp } from "@/server/http/clientIp";
 import { loginSchema } from "./schemas";
 import { registerSchema } from "@/features/fighters/grappler-schema";
@@ -49,7 +53,12 @@ export async function registerAction(
   formData: FormData
 ): Promise<AuthActionState> {
   const ip = await getClientIp();
-  const rate = checkRateLimit(`register:${ip}`);
+  const rawEmail = String(formData.get("email") ?? "").trim().toLowerCase();
+  const rate = await checkDistributedAuthRateLimit({
+    action: "register",
+    ip,
+    accountKey: rawEmail || undefined,
+  });
   if (!rate.allowed) {
     return { error: `Too many attempts. Try again in about ${rate.retryAfterSeconds}s.` };
   }
@@ -66,6 +75,7 @@ export async function registerAction(
 
   const { displayName, mobile, email, password } = parsed.data;
 
+  let mailDelayed = false;
   try {
     await connectDB();
 
@@ -75,7 +85,7 @@ export async function registerAction(
     }
 
     const passwordHash = await hashPassword(password);
-    // Public registration only ever creates GRAPPLER accounts  see Part M:
+    // Public registration only ever creates GRAPPLER accounts — see Part M:
     // admin accounts are created exclusively via scripts/create-admin.ts.
     const user = await User.create({
       email,
@@ -106,7 +116,8 @@ export async function registerAction(
       targetType: "FighterProfile",
       targetId: String(profile._id),
     });
-    await sendVerificationCode(String(user._id), email);
+    const delivery = await sendVerificationCode(String(user._id), email);
+    mailDelayed = !delivery.delivered;
   } catch (err) {
     if (isDbConnectivityError(err)) return { error: DB_UNAVAILABLE };
     throw err;
@@ -114,6 +125,7 @@ export async function registerAction(
 
   const from = String(formData.get("from") ?? "");
   const verifyParams = new URLSearchParams({ email });
+  if (mailDelayed) verifyParams.set("mail", "delayed");
   if (isSafeAppPath(from)) verifyParams.set("from", from);
   redirect(`/verify?${verifyParams.toString()}`);
 }
@@ -123,7 +135,12 @@ export async function loginAction(
   formData: FormData
 ): Promise<AuthActionState> {
   const ip = await getClientIp();
-  const rate = checkRateLimit(`login:${ip}`);
+  const rawEmail = String(formData.get("email") ?? "").trim().toLowerCase();
+  const rate = await checkDistributedAuthRateLimit({
+    action: "login",
+    ip,
+    accountKey: rawEmail || undefined,
+  });
   if (!rate.allowed) {
     return { error: `Too many attempts. Try again in about ${rate.retryAfterSeconds}s.` };
   }
@@ -144,14 +161,21 @@ export async function loginAction(
     const user = await User.findOne({ email });
     const genericError = { error: "Incorrect email or password." };
 
-    if (!user || user.status !== "ACTIVE") return genericError;
+    if (!user || user.status !== "ACTIVE") {
+      await recordAuthFailure("login", email);
+      return genericError;
+    }
     if (user.emailVerified === false) {
       return { error: "Confirm the code we sent to your email before you sign in." };
     }
 
     const valid = await verifyPassword(password, user.passwordHash);
-    if (!valid) return genericError;
+    if (!valid) {
+      await recordAuthFailure("login", email);
+      return genericError;
+    }
 
+    await resetAuthFailures("login", email);
     await createSession(String(user._id));
     await writeAuditLog({ actorId: String(user._id), action: "USER_LOGIN", targetType: "User", targetId: String(user._id) });
     role = user.role;
@@ -176,17 +200,26 @@ export async function verifyEmailAction(
   formData: FormData
 ): Promise<AuthActionState> {
   const ip = await getClientIp();
-  const rate = checkRateLimit(`verify:${ip}`);
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const rate = await checkDistributedAuthRateLimit({
+    action: "verify",
+    ip,
+    accountKey: email || undefined,
+  });
   if (!rate.allowed) {
     return { error: `Too many attempts. Try again in about ${rate.retryAfterSeconds}s.` };
   }
 
-  const email = String(formData.get("email") ?? "");
   const code = String(formData.get("code") ?? "");
   if (!email || !code.trim()) return { error: "Enter the code from your email." };
 
   const confirmed = await confirmVerificationCode(email, code);
-  if (!confirmed) return { error: "That code does not match, or it has expired." };
+  if (!confirmed) {
+    await recordAuthFailure("verify", email);
+    return { error: "That code does not match, or it has expired." };
+  }
+
+  await resetAuthFailures("verify", email);
 
   await createSession(confirmed.userId);
   await writeAuditLog({
@@ -206,18 +239,32 @@ export async function resendCodeAction(
   formData: FormData
 ): Promise<AuthActionState> {
   const ip = await getClientIp();
-  const rate = checkRateLimit(`resend:${ip}`);
+  const email = String(formData.get("email") ?? "").toLowerCase().trim();
+  const rate = await checkDistributedAuthRateLimit({
+    action: "resend",
+    ip,
+    accountKey: email || undefined,
+  });
   if (!rate.allowed) {
     return { error: `Too many attempts. Try again in about ${rate.retryAfterSeconds}s.` };
   }
 
-  const email = String(formData.get("email") ?? "").toLowerCase().trim();
-  await connectDB();
-  const user = await User.findOne({ email }).lean();
-  if (user && user.emailVerified === false) {
-    await sendVerificationCode(String(user._id), email);
+  try {
+    await connectDB();
+    const user = await User.findOne({ email }).lean();
+    if (user && user.emailVerified === false) {
+      const delivery = await sendVerificationCode(String(user._id), email);
+      if (!delivery.delivered) {
+        return {
+          error: "Our email service is temporarily delayed. We queued a retry — check your inbox in a minute or try resending again.",
+        };
+      }
+    }
+    return { error: "If this account is waiting on a code, a new one is on its way." };
+  } catch (err) {
+    if (isDbConnectivityError(err)) return { error: DB_UNAVAILABLE };
+    return { error: "Could not send a new code right now. Please try again shortly." };
   }
-  return { error: "If this account is waiting on a code, a new one is on its way." };
 }
 
 export async function logoutAction(): Promise<void> {

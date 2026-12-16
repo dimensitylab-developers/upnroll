@@ -17,12 +17,13 @@ import { WithdrawButton } from "@/features/registrations/withdraw-button";
 import { AdminEmpty } from "@/features/admin/ui/admin-empty";
 import { AdminSection } from "@/features/admin/ui/admin-section";
 import { AdminStamp } from "@/features/admin/ui/admin-stamp";
-import { ExportSheetButton } from "@/features/admin/ui/export-sheet-button";
 import { Badge } from "@/components/ui/badge";
 import { PageBackLink } from "@/components/layout/page-back-link";
 
-/** Session/DB-bound route  allow blocking navigation under Cache Components. */
+/** Session/DB-bound route — allow blocking navigation under Cache Components. */
 export const instant = false;
+
+const PAGE_SIZE = 25;
 
 const DOORS = [
   { path: "divisions", label: "Divisions" },
@@ -33,8 +34,14 @@ const DOORS = [
   { path: "scoring-rules", label: "Scoring rules" },
 ] as const;
 
-export default async function AdminEventDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function AdminEventDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ page?: string; q?: string }>;
+}) {
+  const [{ id }, { page: pageParam, q = "" }] = await Promise.all([params, searchParams]);
   const actor = await requireActor("ADMIN");
   let event;
   try {
@@ -50,6 +57,36 @@ export default async function AdminEventDetailPage({ params }: { params: Promise
     listCouponsForEvent(actor, id),
   ]);
   const hasQr = Boolean(event.paymentInstructions?.qrImageKey);
+
+  const needle = q.trim().toLowerCase();
+  const filteredRegistrations = needle
+    ? registrations.filter((reg) => {
+        const hay = [
+          reg.fighterName,
+          reg.divisionName,
+          reg.fighter?.email,
+          reg.fighter?.academy,
+          reg.status,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        return hay.includes(needle);
+      })
+    : registrations;
+
+  const totalPages = Math.max(1, Math.ceil(filteredRegistrations.length / PAGE_SIZE));
+  const page = Math.min(totalPages, Math.max(1, Number.parseInt(pageParam ?? "1", 10) || 1));
+  const startIdx = (page - 1) * PAGE_SIZE;
+  const pageRegistrations = filteredRegistrations.slice(startIdx, startIdx + PAGE_SIZE);
+
+  const pageHref = (targetPage: number) => {
+    const qs = new URLSearchParams();
+    if (needle) qs.set("q", q.trim());
+    if (targetPage > 1) qs.set("page", String(targetPage));
+    const query = qs.toString();
+    return `/admin/events/${id}${query ? `?${query}` : ""}#registrations`;
+  };
 
   return (
     <div className="space-y-10">
@@ -82,7 +119,7 @@ export default async function AdminEventDetailPage({ params }: { params: Promise
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="border-2 border-black bg-white p-5 shadow-[6px_6px_0_0_#000] sm:p-6">
-          <AdminStamp>Status & mats</AdminStamp>
+          <AdminStamp>Status &amp; mats</AdminStamp>
           <EventStatusForm eventId={id} currentStatus={event.status} />
           <div className="mt-6">
             <MatCountForm eventId={id} matCount={event.matCount ?? 1} />
@@ -93,7 +130,7 @@ export default async function AdminEventDetailPage({ params }: { params: Promise
           <p className="mb-4 text-sm text-muted-foreground">
             Quick upload for the default fee QR. For discount tiers and coupon codes, use the section below or{" "}
             <Link href={`/admin/events/${id}/payments`} className="font-semibold text-brand-red underline">
-              Fees & coupons
+              Fees &amp; coupons
             </Link>
             .
           </p>
@@ -154,70 +191,106 @@ export default async function AdminEventDetailPage({ params }: { params: Promise
         </div>
       </AdminSection>
 
-      <AdminSection title="Registrations">
-        <p className="mb-4 text-sm text-muted-foreground">
-          Open a grappler sheet for the full registration profile. Withdraw incomplete or unpaid spots so the bracket stays clean.
-        </p>
-        <div className="space-y-3">
-          {registrations.map((registration) => (
-            <article key={String(registration._id)} className="border-2 border-black bg-white p-4 shadow-[5px_5px_0_0_#000] sm:p-5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Full name (as per ID)</p>
-                  <p className="text-display text-xl font-semibold">{registration.fighterName}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{registration.divisionName}</p>
+      <div id="registrations">
+        <AdminSection title={`Registrations (${filteredRegistrations.length})`}>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">
+              Showing {pageRegistrations.length > 0 ? `${startIdx + 1}–${startIdx + pageRegistrations.length}` : "0"} of{" "}
+              {filteredRegistrations.length} registrations (Page {page} of {totalPages}).
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <form action={`/admin/events/${id}#registrations`} method="get" className="flex items-center gap-1.5">
+                <input
+                  type="search"
+                  name="q"
+                  defaultValue={q}
+                  placeholder="Search athlete, gym, division…"
+                  aria-label="Search registrations"
+                  className="w-52 border-2 border-black bg-white px-2.5 py-1.5 text-xs"
+                />
+                <button
+                  type="submit"
+                  className="border-2 border-black bg-black px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-white hover:bg-brand-red"
+                >
+                  Filter
+                </button>
+                {needle ? (
+                  <Link
+                    href={`/admin/events/${id}#registrations`}
+                    className="border-2 border-black bg-white px-2.5 py-1.5 text-xs font-semibold uppercase tracking-wider"
+                  >
+                    Clear
+                  </Link>
+                ) : null}
+              </form>
+              <a
+                href={`/api/v1/admin/events/${id}/registrations-csv`}
+                download
+                className="border-2 border-black bg-white px-3 py-1.5 text-xs font-semibold uppercase tracking-wider shadow-[3px_3px_0_0_#000] hover:bg-brand-red hover:text-white"
+              >
+                Export full sheet (CSV)
+              </a>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {pageRegistrations.map((registration) => (
+              <article key={String(registration._id)} className="border-2 border-black bg-white p-4 shadow-[5px_5px_0_0_#000] sm:p-5">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Full name (as per ID)</p>
+                    <p className="text-display text-xl font-semibold">{registration.fighterName}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{registration.divisionName}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-sm text-muted-foreground">{registration.status.replaceAll("_", " ")}</span>
+                    {registration.fighter ? (
+                      <Link
+                        href={`/admin/grapplers/${registration.fighter.userId}`}
+                        className="text-xs font-semibold uppercase tracking-wider text-brand-red"
+                      >
+                        Open sheet →
+                      </Link>
+                    ) : (
+                      <span className="text-sm text-muted-foreground">No profile yet</span>
+                    )}
+                    {isActiveRegistration(registration.status) && <WithdrawButton registrationId={String(registration._id)} />}
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-sm text-muted-foreground">{registration.status.replaceAll("_", " ")}</span>
-                  {registration.fighter ? (
-                    <Link
-                      href={`/admin/grapplers/${registration.fighter.userId}`}
-                      className="text-xs font-semibold uppercase tracking-wider text-brand-red"
-                    >
-                      Open sheet →
-                    </Link>
-                  ) : (
-                    <span className="text-sm text-muted-foreground">No profile yet</span>
-                  )}
-                  {isActiveRegistration(registration.status) && <WithdrawButton registrationId={String(registration._id)} />}
-                </div>
-              </div>
-            </article>
-          ))}
-          {registrations.length === 0 && <AdminEmpty>No registrations yet.</AdminEmpty>}
-        </div>
-        <ExportSheetButton
-          filename={`${event.slug}-registrations`}
-          headers={[
-            "Event",
-            "Full Name",
-            "Email",
-            "Mobile",
-            "Division",
-            "Academy",
-            "Belt Rank",
-            "Gender",
-            "Age",
-            "City / State",
-            "Status",
-            "User ID",
-          ]}
-          rows={registrations.map((registration) => [
-            event.name,
-            registration.fighterName,
-            registration.fighter?.email ?? "",
-            registration.fighter?.mobile ?? "",
-            registration.divisionName,
-            registration.fighter?.academy ?? "",
-            registration.fighter?.beltRank ?? "",
-            registration.fighter?.gender ?? "",
-            registration.fighter?.age ?? "",
-            registration.fighter?.cityState ?? "",
-            registration.status.replaceAll("_", " "),
-            String(registration.userId),
-          ])}
-        />
-      </AdminSection>
+              </article>
+            ))}
+            {pageRegistrations.length === 0 && <AdminEmpty>No registrations match.</AdminEmpty>}
+          </div>
+
+          {totalPages > 1 ? (
+            <nav aria-label="Registrations pagination" className="mt-4 flex items-center justify-between text-xs">
+              {page > 1 ? (
+                <Link
+                  href={pageHref(page - 1)}
+                  className="border-2 border-black bg-white px-3 py-1.5 font-semibold uppercase tracking-wider"
+                >
+                  ← Previous {PAGE_SIZE}
+                </Link>
+              ) : (
+                <span />
+              )}
+              <span className="text-muted-foreground">
+                Page {page} of {totalPages}
+              </span>
+              {page < totalPages ? (
+                <Link
+                  href={pageHref(page + 1)}
+                  className="border-2 border-black bg-white px-3 py-1.5 font-semibold uppercase tracking-wider"
+                >
+                  Next {PAGE_SIZE} →
+                </Link>
+              ) : (
+                <span />
+              )}
+            </nav>
+          ) : null}
+        </AdminSection>
+      </div>
     </div>
   );
 }

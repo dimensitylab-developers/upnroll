@@ -9,7 +9,7 @@ import { PaymentSubmission, type PaymentSubmissionDoc } from "@/server/models/Pa
 import { User } from "@/server/models/User";
 import { FighterProfile } from "@/server/models/FighterProfile";
 import { getStorageAdapter } from "@/server/storage/factory";
-import { getEmailAdapter } from "@/server/email/console";
+import { sendEmailBestEffort } from "@/server/email/safeSend";
 import { greetingLine } from "@/server/email/greeting";
 import { simpleEmail } from "@/server/email/templates/simple";
 import { tournamentConfirmedEmail } from "@/server/email/templates/tournament-confirmed";
@@ -136,7 +136,10 @@ export async function submitPayment(
     cta: { label: "Open grappler dashboard", href: "/grappler/dashboard" },
     preheader: `Payment submission received for ${event.name}.`,
   });
-  await getEmailAdapter().send({ to: user.email, ...received });
+  await sendEmailBestEffort(
+    { to: user.email, ...received },
+    { kind: "payment_received", referenceId: String(submission._id) }
+  );
 
   return submission;
 }
@@ -241,12 +244,10 @@ async function notifyFighterOfPaymentDecision(
           preheader: `Payment for ${eventName} was not approved.`,
         });
 
-  try {
-    await getEmailAdapter().send({ to: user.email, ...message });
-  } catch (err) {
-    // Decision is already committed; do not fail the admin action on mail delivery.
-    console.error("[payment decision email failed]", err instanceof Error ? err.message : err);
-  }
+  await sendEmailBestEffort(
+    { to: user.email, ...message },
+    { kind: `payment_${decision.toLowerCase()}`, referenceId: String(submission.registrationId) }
+  );
 }
 
 export async function approvePayment(actor: Actor, paymentId: string, note = "") {

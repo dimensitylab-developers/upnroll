@@ -7,7 +7,7 @@ import { FighterProfile } from "@/server/models/FighterProfile";
 import { Event } from "@/server/models/Event";
 import { Division } from "@/server/models/Division";
 import { User } from "@/server/models/User";
-import { getEmailAdapter } from "@/server/email/console";
+import { sendEmailBestEffort } from "@/server/email/safeSend";
 import { simpleEmail } from "@/server/email/templates/simple";
 import { assertFighter, assertAdmin, type Actor } from "@/server/auth/actor";
 import { NotFoundError } from "@/server/http/errors";
@@ -127,20 +127,19 @@ export async function processMatchResultNotifyJob(job: OutboxJobDoc & { _id?: un
     });
     const user = await User.findById(userId).select("email").lean();
     if (user?.email) {
-      try {
-        const resultMail = simpleEmail({
-          subject: `${event?.name ?? "Up 'n Roll"} — match result`,
-          badge: "MATCH RESULT",
-          headline: "Your result is official.",
-          greeting: `Hi ${nameByUser.get(userId) ?? "fighter"},`,
-          paragraphs: [`Your match result is official: ${match.resultMethod || "recorded"}.`],
-          cta: { label: "Open your matches", href: "/grappler/matches" },
-          preheader: `Match result: ${match.resultMethod || "recorded"}.`,
-        });
-        await getEmailAdapter().send({ to: user.email, ...resultMail });
-      } catch {
-        // Delivery failures are retried via outbox status  do not claim inbox arrival.
-      }
+      const resultMail = simpleEmail({
+        subject: `${event?.name ?? "Up 'n Roll"} — match result`,
+        badge: "MATCH RESULT",
+        headline: "Your result is official.",
+        greeting: `Hi ${nameByUser.get(userId) ?? "fighter"},`,
+        paragraphs: [`Your match result is official: ${match.resultMethod || "recorded"}.`],
+        cta: { label: "Open your matches", href: "/grappler/matches" },
+        preheader: `Match result: ${match.resultMethod || "recorded"}.`,
+      });
+      await sendEmailBestEffort(
+        { to: user.email, ...resultMail },
+        { kind: "match_result", referenceId: `${matchId}:${userId}` }
+      );
     }
   }
 }
@@ -208,7 +207,10 @@ export async function createInAppAndEmailReminder(input: {
       cta: { label: "Open your matches", href: "/grappler/matches" },
       preheader: input.body,
     });
-    await getEmailAdapter().send({ to: user.email, ...reminderMail });
+    await sendEmailBestEffort(
+      { to: user.email, ...reminderMail },
+      { kind: "match_reminder", referenceId: input.dedupeKey }
+    );
   }
 }
 

@@ -5,6 +5,8 @@ import { User } from "@/server/models/User";
 import { getEmailAdapter } from "@/server/email/console";
 import { greetingLine } from "@/server/email/greeting";
 import { simpleEmail } from "@/server/email/templates/simple";
+import { enqueueOutboxJob } from "./outboxService";
+import { logger } from "@/server/observability/logger";
 
 const CODE_TTL_MS = 15 * 60 * 1000;
 
@@ -12,7 +14,42 @@ function hashCode(code: string): string {
   return createHash("sha256").update(code).digest("hex");
 }
 
-export async function sendVerificationCode(userId: string, email: string): Promise<void> {
+export type VerificationDeliveryResult = {
+  delivered: boolean;
+  queued: boolean;
+};
+
+async function deliverOrQueueEmail(
+  kind: "verification" | "welcome",
+  userId: string,
+  payload: { to: string; subject: string; body: string; html?: string }
+): Promise<VerificationDeliveryResult> {
+  try {
+    await getEmailAdapter().send(payload);
+    return { delivered: true, queued: false };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "mail_send_failed";
+    logger.warn("auth_email_delivery_failed", { kind, userId, reason: message.slice(0, 200) });
+    try {
+      await enqueueOutboxJob({
+        type: "EMAIL_DISPATCH",
+        idempotencyKey: `email:${kind}:${userId}:${Date.now()}`,
+        runAt: new Date(Date.now() + 30_000),
+        payload,
+      });
+      return { delivered: false, queued: true };
+    } catch (queueErr) {
+      logger.error("auth_email_outbox_enqueue_failed", {
+        kind,
+        userId,
+        reason: queueErr instanceof Error ? queueErr.message.slice(0, 200) : "enqueue_failed",
+      });
+      return { delivered: false, queued: false };
+    }
+  }
+}
+
+export async function sendVerificationCode(userId: string, email: string): Promise<VerificationDeliveryResult> {
   await connectDB();
   const code = String(randomInt(100000, 1000000));
   await EmailVerification.deleteMany({ userId });
@@ -28,10 +65,13 @@ export async function sendVerificationCode(userId: string, email: string): Promi
     paragraphs: [`Your code is ${code}. It expires in 15 minutes.`],
     preheader: `Your Up 'n Roll code is ${code}.`,
   });
-  await getEmailAdapter().send({ to: email, ...message });
+  return deliverOrQueueEmail("verification", userId, { to: email, ...message });
 }
 
-export async function confirmVerificationCode(email: string, code: string): Promise<{ userId: string; displayName: string } | null> {
+export async function confirmVerificationCode(
+  email: string,
+  code: string
+): Promise<{ userId: string; displayName: string } | null> {
   await connectDB();
   const user = await User.findOne({ email: email.toLowerCase().trim() });
   if (!user || user.emailVerified !== false) return null;
@@ -62,7 +102,8 @@ export async function confirmVerificationCode(email: string, code: string): Prom
     cta: { label: "Visit Up 'n Roll", href: "/" },
     preheader: "Your Up 'n Roll account is ready.",
   });
-  await getEmailAdapter().send({ to: email, ...welcome });
+  // Welcome email is non-critical; never fail account verification if SMTP is down.
+  await deliverOrQueueEmail("welcome", String(user._id), { to: email, ...welcome });
 
   return { userId: String(user._id), displayName: name };
 }

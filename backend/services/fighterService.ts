@@ -27,6 +27,24 @@ export type AdminFighterView = {
   academy: string;
   headCoach: string;
   beltRank: string;
+  combatClassification?: string;
+  lockedWeightBand?: string;
+  promotionHistory?: {
+    fromBelt: string;
+    toBelt: string;
+    effectiveEventNumber: number;
+    fromWeightBand?: string;
+    toWeightBand?: string;
+    promotedAt: string;
+    note?: string;
+  }[];
+  weightClassHistory?: {
+    eventNumber: number;
+    weightBand: string;
+    experienceLevel: string;
+    reason?: string;
+    recordedAt: string;
+  }[];
   yearsTraining: number;
   pastRecord: string;
   careerWins: number;
@@ -62,6 +80,24 @@ type ProfileForAdmin = {
   gym?: string;
   headCoach?: string;
   beltRank?: string;
+  combatClassification?: string;
+  lockedWeightBand?: string;
+  promotionHistory?: {
+    fromBelt: string;
+    toBelt: string;
+    effectiveEventNumber: number;
+    fromWeightBand?: string;
+    toWeightBand?: string;
+    promotedAt?: Date;
+    note?: string;
+  }[];
+  weightClassHistory?: {
+    eventNumber?: number | null;
+    weightBand: string;
+    experienceLevel: string;
+    reason?: string;
+    recordedAt?: Date;
+  }[];
   yearsTraining?: number;
   pastRecord?: string;
   careerWins?: number;
@@ -98,6 +134,24 @@ export function toAdminFighterView(profile: ProfileForAdmin, email: string): Adm
     academy: profile.academy || profile.gym || "",
     headCoach: profile.headCoach ?? "",
     beltRank: profile.beltRank ?? "",
+    combatClassification: profile.combatClassification ?? "GRAPPLER",
+    lockedWeightBand: profile.lockedWeightBand ?? "",
+    promotionHistory: (profile.promotionHistory ?? []).map((p) => ({
+      fromBelt: p.fromBelt,
+      toBelt: p.toBelt,
+      effectiveEventNumber: p.effectiveEventNumber,
+      fromWeightBand: p.fromWeightBand ?? "",
+      toWeightBand: p.toWeightBand ?? "",
+      promotedAt: p.promotedAt ? new Date(p.promotedAt).toISOString() : "",
+      note: p.note ?? "",
+    })),
+    weightClassHistory: (profile.weightClassHistory ?? []).map((w) => ({
+      eventNumber: w.eventNumber ?? 1,
+      weightBand: w.weightBand,
+      experienceLevel: w.experienceLevel,
+      reason: w.reason ?? "",
+      recordedAt: w.recordedAt ? new Date(w.recordedAt).toISOString() : "",
+    })),
     yearsTraining: profile.yearsTraining ?? 0,
     pastRecord: profile.pastRecord ?? "",
     careerWins: profile.careerWins ?? 0,
@@ -133,6 +187,7 @@ export type FighterDetailsInput = {
   academy: string;
   headCoach: string;
   beltRank: string;
+  combatClassification?: "GRAPPLER" | "AMATEUR_MMA" | "PRO_MMA";
   yearsTraining: number;
   pastRecord: string;
   careerWins: number;
@@ -173,6 +228,7 @@ export async function updateFighterProfile(actor: Actor, input: FighterDetailsIn
   profile.academy = input.academy;
   profile.headCoach = input.headCoach;
   profile.beltRank = input.beltRank;
+  if (input.combatClassification) profile.combatClassification = input.combatClassification;
   profile.yearsTraining = input.yearsTraining;
   profile.pastRecord = input.pastRecord;
   profile.careerWins = input.careerWins;

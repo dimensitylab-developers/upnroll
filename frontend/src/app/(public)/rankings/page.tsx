@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { cachedRankingBoardEntries } from "@/lib/public-reads";
+import { cachedRankingBoardPage } from "@/lib/public-reads";
 import { HowRankingsWork } from "@/features/rankings/how-rankings-work";
 import { KnowYourPoints } from "@/features/rankings/know-your-points";
 import { RankingsBoard, type RankingsLevel } from "@/features/rankings/rankings-board";
@@ -11,15 +11,21 @@ export const instant = false;
 export default async function PublicRankingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ level?: string }>;
+  searchParams: Promise<{ level?: string; search?: string }>;
 }) {
   await connection();
-  const { level: levelParam } = await searchParams;
+  const { level: levelParam, search: searchParam } = await searchParams;
   const level: RankingsLevel = levelParam?.toLowerCase() === "intermediate" ? "INTERMEDIATE" : "BEGINNER";
+  const search = (searchParam ?? "").trim().slice(0, 80);
 
-  // The board fills in automatically: a grappler appears in their division once their
-  // registration is confirmed, and ranks start once matches are decided.
-  const entries = await cachedRankingBoardEntries();
+  // Server-side paginated rankings (default 25 per division) so large rosters
+  // never dump all 1,200+ grapplers into a single HTML/JSON payload.
+  const pageData = await cachedRankingBoardPage({
+    level,
+    page: 1,
+    pageSize: 25,
+    search: search || undefined,
+  });
 
   return (
     <main className="route-enter min-h-screen bg-background halftone-bg">
@@ -36,7 +42,12 @@ export default async function PublicRankingsPage({
 
         <KnowYourPoints />
 
-        <RankingsBoard entries={entries} level={level} />
+        <RankingsBoard
+          divisions={pageData.divisions}
+          level={level}
+          pageSize={pageData.pageSize}
+          initialSearch={search}
+        />
       </div>
     </main>
   );

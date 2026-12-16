@@ -16,9 +16,24 @@ const divisionSchema = new Schema(
     weightBand: { type: String, default: "", trim: true },
     weightMinKg: { type: Number, default: null },
     weightMaxKg: { type: Number, default: null },
+    /** Configurable tournament format per division (Part 5). */
+    tournamentFormat: {
+      type: String,
+      enum: ["SINGLE_ELIMINATION", "ROUND_ROBIN"],
+      required: true,
+      default: "SINGLE_ELIMINATION",
+    },
+    /** Organiser-approved division merging metadata when < 4 athletes register (Part 3 & 11). */
+    mergedIntoDivisionId: { type: Schema.Types.ObjectId, ref: "Division", default: null },
+    mergedFromDivisionIds: { type: [Schema.Types.ObjectId], default: [] },
+    mergeRuleNotes: { type: String, default: "", trim: true },
+    mergeApprovedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    mergeApprovedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
+
+divisionSchema.index({ eventId: 1, gender: 1, weightBand: 1, experienceLevel: 1 });
 
 export type DivisionDoc = InferSchemaType<typeof divisionSchema>;
 

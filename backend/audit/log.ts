@@ -5,6 +5,8 @@ import { User } from "@/server/models/User";
 import { FighterProfile } from "@/server/models/FighterProfile";
 import { assertAdmin, type Actor } from "@/server/auth/actor";
 
+const HEX_OBJECT_ID = /^[0-9a-fA-F]{24}$/;
+
 export async function writeAuditLog(entry: {
   actorId?: string;
   action: string;
@@ -15,7 +17,22 @@ export async function writeAuditLog(entry: {
   correlationId?: string;
 }, session?: DbSession): Promise<void> {
   await connectDB();
-  await AuditLog.create([entry], sessionOpts(session));
+  const hasValidActorId = typeof entry.actorId === "string" && HEX_OBJECT_ID.test(entry.actorId);
+  const doc = hasValidActorId
+    ? entry
+    : {
+        ...entry,
+        actorId: undefined,
+        ...(entry.actorId
+          ? {
+              after:
+                entry.after && typeof entry.after === "object"
+                  ? { ...(entry.after as Record<string, unknown>), systemActor: entry.actorId }
+                  : { systemActor: entry.actorId, detail: entry.after },
+            }
+          : {}),
+      };
+  await AuditLog.create([doc], sessionOpts(session));
 }
 
 type AuditRow = {

@@ -28,6 +28,7 @@ export const grapplerDetailsSchema = z.object({
   academy: z.string().trim().min(2, "Enter your academy or team.").max(80),
   headCoach: z.string().trim().min(2, "Enter your coach.").max(80),
   beltRank: z.enum(["White", "Blue", "Purple"], { message: "Select White, Blue, or Purple." }),
+  combatClassification: z.enum(["GRAPPLER", "AMATEUR_MMA", "PRO_MMA"]).optional().default("GRAPPLER"),
   yearsTraining: z.coerce.number().min(0, "Enter years training.").max(60),
   pastRecord: z
     .string()
@@ -151,6 +152,7 @@ export function grapplerFromForm(formData: FormData) {
     academy: formData.get("academy"),
     headCoach: formData.get("headCoach"),
     beltRank: formData.get("beltRank"),
+    combatClassification: formData.get("combatClassification") || "GRAPPLER",
     yearsTraining: formData.get("yearsTraining"),
     pastRecord: formData.get("pastRecord"),
     weightDivision: formData.get("weightDivision"),
@@ -183,6 +185,7 @@ export function grapplerDefaultsFromForm(formData: FormData) {
     academy: String(raw.academy ?? ""),
     headCoach: String(raw.headCoach ?? ""),
     beltRank: String(raw.beltRank ?? ""),
+    combatClassification: String(raw.combatClassification ?? "GRAPPLER"),
     yearsTraining: String(raw.yearsTraining ?? ""),
     pastRecord: String(raw.pastRecord ?? ""),
     weightDivision: String(raw.weightDivision ?? ""),
@@ -224,6 +227,7 @@ export function toProfileFields(data: GrapplerDetails) {
     gym: data.academy,
     headCoach: data.headCoach,
     beltRank: data.beltRank,
+    combatClassification: data.combatClassification ?? "GRAPPLER",
     yearsTraining: data.yearsTraining,
     pastRecord: data.pastRecord,
     careerWins: careerWinsFromPastRecord(data.pastRecord),

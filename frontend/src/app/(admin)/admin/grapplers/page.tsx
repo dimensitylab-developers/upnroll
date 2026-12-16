@@ -5,19 +5,20 @@ import { requireActor } from "@/server/auth/session";
 import { listFightersForAdmin } from "@/server/services/fighterService";
 import { FightersSearch } from "@/features/admin/fighters-search";
 import { AdminEmpty } from "@/features/admin/ui/admin-empty";
-import { ExportSheetButton } from "@/features/admin/ui/export-sheet-button";
 
-/** Session/DB-bound route  allow blocking navigation under Cache Components. */
+/** Session/DB-bound route — allow blocking navigation under Cache Components. */
 export const instant = false;
 
 export const metadata: Metadata = { title: "Grapplers" };
 
+const PAGE_SIZE = 25;
+
 export default async function AdminFightersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; page?: string }>;
 }) {
-  const { q = "" } = await searchParams;
+  const { q = "", page: pageParam } = await searchParams;
   const fighters = await listFightersForAdmin(await requireActor("ADMIN"));
   const needle = q.trim().toLowerCase();
   const filtered = needle
@@ -30,24 +31,55 @@ export default async function AdminFightersPage({
       })
     : fighters;
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const page = Math.min(totalPages, Math.max(1, Number.parseInt(pageParam ?? "1", 10) || 1));
+  const startIdx = (page - 1) * PAGE_SIZE;
+  const pageFighters = filtered.slice(startIdx, startIdx + PAGE_SIZE);
+
+  const pageHref = (targetPage: number) => {
+    const qs = new URLSearchParams();
+    if (needle) qs.set("q", q.trim());
+    if (targetPage > 1) qs.set("page", String(targetPage));
+    const query = qs.toString();
+    return `/admin/grapplers${query ? `?${query}` : ""}`;
+  };
+
+  const exportHref = needle
+    ? `/api/v1/admin/grapplers/export?q=${encodeURIComponent(q.trim())}`
+    : "/api/v1/admin/grapplers/export";
+
   return (
     <div className="space-y-8">
       <section className="border-2 border-black bg-black px-5 py-7 text-white shadow-[8px_8px_0_0_#c8102e] sm:px-8">
         <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-red">Roster</p>
         <h1 className="text-display mt-2 text-3xl font-semibold">Grapplers</h1>
         <p className="mt-2 max-w-2xl text-sm text-white/70">
-          Open a name to read the full registration sheet  personal, competition, medical, and terms.
+          Open a name to read the full registration sheet — personal, competition, medical, and terms.
         </p>
         <p className="mt-4 text-display text-4xl font-semibold text-brand-red">{fighters.length}</p>
         <p className="text-xs uppercase tracking-[0.18em] text-white/50">on the books</p>
       </section>
 
-      <Suspense fallback={null}>
-        <FightersSearch defaultValue={q} />
-      </Suspense>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Suspense fallback={null}>
+          <FightersSearch defaultValue={q} />
+        </Suspense>
+        <a
+          href={exportHref}
+          download
+          className="border-2 border-black bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider shadow-[3px_3px_0_0_#000] hover:bg-brand-red hover:text-white"
+        >
+          Export full roster (CSV)
+        </a>
+      </div>
+
+      <p className="text-xs text-muted-foreground">
+        Showing {pageFighters.length > 0 ? `${startIdx + 1}–${startIdx + pageFighters.length}` : "0"} of{" "}
+        {filtered.length} grappler{filtered.length === 1 ? "" : "s"} (Page {page} of {totalPages}).
+      </p>
 
       <div className="space-y-3">
-        {filtered.map((fighter) => {
+        {pageFighters.map((fighter) => {
           const name = fighter.displayName.trim() || "Unnamed grappler";
           const meta = [fighter.academy, fighter.cityState, fighter.weightDivision].filter((part) => part.trim()).join(" · ");
           return (
@@ -80,22 +112,36 @@ export default async function AdminFightersPage({
             </Link>
           );
         })}
-        {filtered.length === 0 && <AdminEmpty>No grapplers match that search.</AdminEmpty>}
+        {pageFighters.length === 0 && <AdminEmpty>No grapplers match that search.</AdminEmpty>}
       </div>
 
-      <ExportSheetButton
-        filename={needle ? "upnroll-grapplers-filtered" : "upnroll-grapplers-roster"}
-        headers={["Full Name", "Email", "Academy", "City / State", "Weight Division", "Has Photo", "User ID"]}
-        rows={filtered.map((fighter) => [
-          fighter.displayName.trim() || "Unnamed grappler",
-          fighter.email || "",
-          fighter.academy || "",
-          fighter.cityState || "",
-          fighter.weightDivision || "",
-          fighter.hasPhoto,
-          fighter.userId,
-        ])}
-      />
+      {totalPages > 1 ? (
+        <nav aria-label="Grapplers pagination" className="flex items-center justify-between text-xs">
+          {page > 1 ? (
+            <Link
+              href={pageHref(page - 1)}
+              className="border-2 border-black bg-white px-3 py-1.5 font-semibold uppercase tracking-wider"
+            >
+              ← Previous {PAGE_SIZE}
+            </Link>
+          ) : (
+            <span />
+          )}
+          <span className="text-muted-foreground">
+            Page {page} of {totalPages}
+          </span>
+          {page < totalPages ? (
+            <Link
+              href={pageHref(page + 1)}
+              className="border-2 border-black bg-white px-3 py-1.5 font-semibold uppercase tracking-wider"
+            >
+              Next {PAGE_SIZE} →
+            </Link>
+          ) : (
+            <span />
+          )}
+        </nav>
+      ) : null}
     </div>
   );
 }

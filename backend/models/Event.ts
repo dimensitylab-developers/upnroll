@@ -82,6 +82,16 @@ const eventSchema = new Schema(
     scoringRules: { type: scoringRulesSchema, default: () => ({ configured: false }) },
     /** Optional Google Calendar / Sheets / external schedule link. */
     scheduleExternalUrl: { type: String, default: "", trim: true },
+    /** Three-event championship series metadata (Parts 2, 10, 11). */
+    seriesKey: { type: String, default: "", trim: true, index: true },
+    eventNumber: { type: Number, enum: [1, 2, 3, null], default: null },
+    isSuperfightEvent: { type: Boolean, required: true, default: false },
+    /** Configurable event winner cash prize in minor units (default ₹5,000 = 500,000 paise). */
+    eventPrizeMinorUnits: { type: Number, required: true, default: 500_000, min: 0 },
+    /** Organiser-configurable Superfight winner bonus (null until configured; never hardcoded). */
+    superfightBonusMinorUnits: { type: Number, default: null, min: 0 },
+    /** Separate Superfight rules summary/notes without altering standard event scoring rules. */
+    superfightRulesNotes: { type: String, default: "", trim: true },
   },
   { timestamps: true }
 );

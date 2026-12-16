@@ -35,6 +35,7 @@ export type GrapplerDefaults = {
   academy: string;
   headCoach: string;
   beltRank: string;
+  combatClassification?: string;
   yearsTraining: string;
   pastRecord: string;
   weightDivision: string;
@@ -446,6 +447,25 @@ export function GrapplerForm({
             </select>
             <p className="mt-1 text-xs text-muted-foreground">Beginner divisions: white only. Intermediate: blue or purple.</p>
             <FieldError name="beltRank" errors={errors} />
+          </div>
+          <div>
+            <Label htmlFor="combatClassification" className="mb-1.5 block">
+              Fighter classification
+            </Label>
+            <select
+              id="combatClassification"
+              name="combatClassification"
+              defaultValue={values?.combatClassification || "GRAPPLER"}
+              className="flex h-10 w-full border-2 border-black bg-white px-3 text-sm"
+            >
+              <option value="GRAPPLER">Grappler / BJJ Athlete</option>
+              <option value="AMATEUR_MMA">Amateur MMA Fighter (Beginner eligible at white belt)</option>
+              <option value="PRO_MMA">Pro MMA Fighter (Intermediate division)</option>
+            </select>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Amateur fighters may enter Beginner; Pro MMA fighters compete in Intermediate.
+            </p>
+            <FieldError name="combatClassification" errors={errors} />
           </div>
           <TextField label="Training experience(in years)" name="yearsTraining" type="number" min={0} max={60} step="0.5" errors={errors} defaultValue={values?.yearsTraining} />
           <TextField

@@ -13,9 +13,11 @@ export function beltMatchesExperience(belt: string | undefined, level: string | 
   return true;
 }
 
+export type CombatClassification = "GRAPPLER" | "AMATEUR_MMA" | "PRO_MMA";
+
 export function assertDivisionEligibility(
   division: { gender?: string; experienceLevel?: string },
-  profile: { gender?: string; beltRank?: string } | null
+  profile: { gender?: string; beltRank?: string; combatClassification?: string } | null
 ) {
   const genderGate = division.gender === "MALE" || division.gender === "FEMALE";
   const beltGate = division.experienceLevel === "BEGINNER" || division.experienceLevel === "INTERMEDIATE";
@@ -33,11 +35,19 @@ export function assertDivisionEligibility(
       throw new ValidationError("That weight class does not match your gender.");
     }
   }
-  if (beltGate && !beltMatchesExperience(profile.beltRank, division.experienceLevel)) {
-    throw new ValidationError(
-      division.experienceLevel === "BEGINNER"
-        ? "Beginner divisions are for white belts only."
-        : "Intermediate divisions are for blue and purple belts only."
-    );
+  if (division.experienceLevel === "BEGINNER" && profile.combatClassification === "PRO_MMA") {
+    throw new ValidationError("Professional MMA fighters must compete in the Intermediate division.");
+  }
+  if (beltGate) {
+    // Pro MMA fighters compete in Intermediate regardless of BJJ belt rank (Part 3).
+    const proMmaInIntermediate =
+      division.experienceLevel === "INTERMEDIATE" && profile.combatClassification === "PRO_MMA";
+    if (!proMmaInIntermediate && !beltMatchesExperience(profile.beltRank, division.experienceLevel)) {
+      throw new ValidationError(
+        division.experienceLevel === "BEGINNER"
+          ? "Beginner divisions are for white belts only (amateur MMA fighters included)."
+          : "Intermediate divisions are for blue/purple belts and professional MMA fighters."
+      );
+    }
   }
 }

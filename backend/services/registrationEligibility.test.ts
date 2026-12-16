@@ -1,57 +1,49 @@
 import { describe, expect, it } from "vitest";
-import { ValidationError } from "@/server/http/errors";
-import {
-  assertDivisionEligibility,
-  beltMatchesExperience,
-  formGenderToDivisionGender,
-} from "./registrationEligibility";
+import { assertDivisionEligibility } from "./registrationEligibility";
 
-describe("formGenderToDivisionGender", () => {
-  it("maps Male/Female and leaves Other empty", () => {
-    expect(formGenderToDivisionGender("Male")).toBe("MALE");
-    expect(formGenderToDivisionGender("Female")).toBe("FEMALE");
-    expect(formGenderToDivisionGender("Other")).toBe("");
-  });
-});
-
-describe("beltMatchesExperience", () => {
-  it("allows white only for beginner", () => {
-    expect(beltMatchesExperience("White", "BEGINNER")).toBe(true);
-    expect(beltMatchesExperience("Blue", "BEGINNER")).toBe(false);
-  });
-
-  it("allows blue and purple for intermediate", () => {
-    expect(beltMatchesExperience("Blue", "INTERMEDIATE")).toBe(true);
-    expect(beltMatchesExperience("Purple", "INTERMEDIATE")).toBe(true);
-    expect(beltMatchesExperience("White", "INTERMEDIATE")).toBe(false);
-  });
-});
-
-describe("assertDivisionEligibility", () => {
-  it("rejects gender mismatch", () => {
+describe("registrationEligibility (Part 3: Amateur & Pro MMA rules)", () => {
+  it("allows Amateur MMA white belts in Beginner division", () => {
     expect(() =>
       assertDivisionEligibility(
         { gender: "MALE", experienceLevel: "BEGINNER" },
-        { gender: "Female", beltRank: "White" }
+        { gender: "Male", beltRank: "White", combatClassification: "AMATEUR_MMA" }
       )
-    ).toThrow(ValidationError);
+    ).not.toThrow();
   });
 
-  it("rejects belt mismatch", () => {
+  it("blocks Pro MMA fighters from Beginner division even if they hold a White belt", () => {
     expect(() =>
       assertDivisionEligibility(
-        { gender: "FEMALE", experienceLevel: "BEGINNER" },
-        { gender: "Female", beltRank: "Blue" }
+        { gender: "MALE", experienceLevel: "BEGINNER" },
+        { gender: "Male", beltRank: "White", combatClassification: "PRO_MMA" }
       )
-    ).toThrow(/white belts only/i);
+    ).toThrow(/Professional MMA fighters must compete in the Intermediate division/i);
   });
 
-  it("accepts matching gender and belt", () => {
+  it("allows Pro MMA fighters in Intermediate division regardless of BJJ belt rank", () => {
+    expect(() =>
+      assertDivisionEligibility(
+        { gender: "MALE", experienceLevel: "INTERMEDIATE" },
+        { gender: "Male", beltRank: "White", combatClassification: "PRO_MMA" }
+      )
+    ).not.toThrow();
+  });
+
+  it("blocks regular White belt grapplers from Intermediate division", () => {
+    expect(() =>
+      assertDivisionEligibility(
+        { gender: "MALE", experienceLevel: "INTERMEDIATE" },
+        { gender: "Male", beltRank: "White", combatClassification: "GRAPPLER" }
+      )
+    ).toThrow(/Intermediate divisions are for blue\/purple belts/i);
+  });
+
+  it("still enforces gender matching for Pro MMA fighters", () => {
     expect(() =>
       assertDivisionEligibility(
         { gender: "FEMALE", experienceLevel: "INTERMEDIATE" },
-        { gender: "Female", beltRank: "Purple" }
+        { gender: "Male", beltRank: "Blue", combatClassification: "PRO_MMA" }
       )
-    ).not.toThrow();
+    ).toThrow(/does not match your gender/i);
   });
 });

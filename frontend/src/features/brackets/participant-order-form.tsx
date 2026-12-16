@@ -6,7 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowUp, ArrowDown } from "lucide-react";
 
-type Participant = { registrationId: string; displayName: string; academy?: string };
+type Participant = {
+  registrationId: string;
+  displayName: string;
+  academy?: string;
+  beltRank?: string;
+  yearsTraining?: number;
+  careerWins?: number;
+};
 
 const initialState: BracketActionState = {};
 
@@ -14,15 +21,21 @@ export function ParticipantOrderForm({
   eventId,
   divisionId,
   participants,
+  defaultFormat = "SINGLE_ELIMINATION",
+  defaultByePolicy = "TOP_SEED",
 }: {
   eventId: string;
   divisionId: string;
   participants: Participant[];
+  defaultFormat?: "SINGLE_ELIMINATION" | "ROUND_ROBIN";
+  defaultByePolicy?: "TOP_SEED" | "ORGANISER_REVIEW" | "BALANCED_SPREAD";
 }) {
   const [order, setOrder] = useState(participants);
+  const [format, setFormat] = useState<"SINGLE_ELIMINATION" | "ROUND_ROBIN">(defaultFormat);
+  const [byePolicy, setByePolicy] = useState<"TOP_SEED" | "ORGANISER_REVIEW" | "BALANCED_SPREAD">(defaultByePolicy);
   const [state, formAction, pending] = useActionState(generateBracketAction, initialState);
 
-  // Default the seed field imperatively after mount, not during render 
+  // Default the seed field imperatively after mount, not during render —
   // Date.now() is impure and must not run in the render body.
   const seedInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -50,16 +63,52 @@ export function ParticipantOrderForm({
       <input type="hidden" name="orderedRegistrationIds" value={order.map((p) => p.registrationId).join(",")} />
 
       {state.error && <p className="text-sm text-primary">{state.error}</p>}
+      {state.ok && <p className="text-sm text-emerald-700">{state.ok}</p>}
+
+      <div className="flex flex-wrap items-center gap-4 border-2 border-black/15 bg-neutral-50 p-3 text-xs">
+        <label className="flex items-center gap-2 font-semibold uppercase tracking-wider">
+          <span>Format</span>
+          <select
+            name="format"
+            value={format}
+            onChange={(e) => setFormat(e.target.value as "SINGLE_ELIMINATION" | "ROUND_ROBIN")}
+            className="border-2 border-black bg-white px-2 py-1 text-xs font-medium normal-case"
+          >
+            <option value="SINGLE_ELIMINATION">Single Elimination</option>
+            <option value="ROUND_ROBIN">Round Robin (Berger)</option>
+          </select>
+        </label>
+
+        {format === "SINGLE_ELIMINATION" ? (
+          <label className="flex items-center gap-2 font-semibold uppercase tracking-wider">
+            <span>BYE Policy</span>
+            <select
+              name="byePolicy"
+              value={byePolicy}
+              onChange={(e) =>
+                setByePolicy(e.target.value as "TOP_SEED" | "ORGANISER_REVIEW" | "BALANCED_SPREAD")
+              }
+              className="border-2 border-black bg-white px-2 py-1 text-xs font-medium normal-case"
+            >
+              <option value="TOP_SEED">Top seeds (standard)</option>
+              <option value="ORGANISER_REVIEW">Organiser review required</option>
+              <option value="BALANCED_SPREAD">Balanced spread</option>
+            </select>
+          </label>
+        ) : (
+          <input type="hidden" name="byePolicy" value="BALANCED_SPREAD" />
+        )}
+      </div>
 
       <ol className="space-y-1.5">
         {order.map((p, i) => (
           <li key={p.registrationId} className="flex items-center justify-between manga-panel px-3 py-2 text-sm">
             <span className="min-w-0">
-              <span className="text-muted-foreground mr-2">Seed {i + 1}</span>
+              <span className="mr-2 text-muted-foreground">Seed {i + 1}</span>
               {p.displayName}
-              {p.academy ? (
+              {p.academy || p.beltRank ? (
                 <span className="mt-0.5 block truncate text-[11px] uppercase tracking-wide text-muted-foreground">
-                  {p.academy}
+                  {[p.academy, p.beltRank, p.yearsTraining ? `${p.yearsTraining}y` : ""].filter(Boolean).join(" · ")}
                 </span>
               ) : null}
             </span>
@@ -76,8 +125,11 @@ export function ParticipantOrderForm({
       </ol>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" name="mode" value="manual" disabled={pending} loading={pending}>
-          {pending ? "Generating…" : "Generate from this order"}
+        <Button type="submit" name="mode" value="fair" disabled={pending} loading={pending}>
+          {pending ? "Generating…" : "Generate fair bracket (6-factor + gym split)"}
+        </Button>
+        <Button type="submit" name="mode" value="manual" variant="outline" disabled={pending} loading={pending}>
+          Use manual order
         </Button>
         <span className="text-sm text-muted-foreground">or</span>
         <Input
@@ -85,15 +137,15 @@ export function ParticipantOrderForm({
           name="seed"
           defaultValue=""
           placeholder="seed"
-          className="w-28"
+          className="w-24"
           aria-label="Random seed"
         />
         <Button type="submit" name="mode" value="random" variant="outline" disabled={pending} loading={pending}>
-          Randomize with this seed
+          Randomize
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        Regenerating replaces the current draft bracket entirely. Has no effect once published.
+        Fair bracket orders athletes using age, weight, belt, training years, match record &amp; gym separation. Regenerating replaces the draft bracket (locked once published).
       </p>
     </form>
   );

@@ -188,6 +188,7 @@ export const EVENT_POINTS_RULES = {
       "Opponent Disqualification",
       "Referee Stoppage",
       "Opponent Withdrawal",
+      "Referee Decision",
     ],
     tiebreaker:
       "In the event of a tied score, the decision will be based on: Activity | Positional Control | Submission Attempts.",
@@ -255,6 +256,7 @@ export function noGiTournamentScoringRules() {
     outcomes: [
       { code: "SUBMISSION", label: "Submission", requiresExplicitWinner: true },
       { code: "POINTS", label: "Points", requiresExplicitWinner: false },
+      { code: "REFEREE_DECISION", label: "Referee decision", requiresExplicitWinner: true },
       { code: "DQ", label: "Opponent disqualification", requiresExplicitWinner: true },
       { code: "REF_STOPPAGE", label: "Referee stoppage", requiresExplicitWinner: true },
       { code: "WITHDRAWAL", label: "Opponent withdrawal", requiresExplicitWinner: true },

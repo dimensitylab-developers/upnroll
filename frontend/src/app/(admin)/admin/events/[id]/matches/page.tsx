@@ -1,7 +1,8 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireActor } from "@/server/auth/session";
 import { NotFoundError } from "@/server/http/errors";
-import { getEventForAdmin } from "@/server/services/eventService";
+import { getEventForAdmin, listDivisionsForEvent } from "@/server/services/eventService";
 import { listMatchesForEvent } from "@/server/services/matchService";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -10,17 +11,26 @@ import { PageHeader } from "@/components/page-header";
 import { MatchResultDialog } from "@/features/matches/match-result-dialog";
 import { ScheduleMatchDialog } from "@/features/matches/schedule-match-dialog";
 import { JudgeCredentialsPanel } from "@/features/matches/judge-credentials-panel";
-import { fetchJudgeCredentialMeta } from "@/features/matches/judge-credential-actions";
+import { getActiveJudgeCredentialMetaForEvent } from "@/server/services/judgeCredentialService";
 import { PageBackLink } from "@/components/layout/page-back-link";
 
 /** Session/DB-bound route  allow blocking navigation under Cache Components. */
 export const instant = false;
 
-const UPCOMING_STATUSES = new Set(["PENDING", "SCHEDULED"]);
+const UPCOMING_STATUSES = new Set(["PENDING", "SCHEDULED", "LIVE", "DELAYED"]);
+const RECORDABLE_STATUSES = new Set(["SCHEDULED", "LIVE", "DELAYED"]);
 const COMPLETED_STATUSES = new Set(["COMPLETED", "BYE"]);
 
 type EnrichedMatch = Awaited<ReturnType<typeof listMatchesForEvent>>[number];
-type JudgeMeta = Awaited<ReturnType<typeof fetchJudgeCredentialMeta>>;
+type JudgeMeta =
+  | {
+      credentialId: string;
+      username: string;
+      generation: number;
+      issuedAt: Date;
+      status: string;
+    }
+  | null;
 
 function groupByDivisionAndRound(matches: EnrichedMatch[]) {
   const byDivision = new Map<string, Map<number, EnrichedMatch[]>>();
@@ -76,7 +86,7 @@ function MatchActions({
           />
         </>
       )}
-      {m.status === "SCHEDULED" && m.competitorARegistrationId && m.competitorBRegistrationId ? (
+      {RECORDABLE_STATUSES.has(m.status) && m.competitorARegistrationId && m.competitorBRegistrationId ? (
         <MatchResultDialog
           eventId={eventId}
           matchId={String(m._id)}
@@ -204,8 +214,14 @@ function MatchTable({
   );
 }
 
-export default async function AdminMatchesPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function AdminMatchesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ division?: string }>;
+}) {
+  const [{ id }, { division: selectedDivisionParam }] = await Promise.all([params, searchParams]);
   const actor = await requireActor("ADMIN");
   let event;
   try {
@@ -214,18 +230,58 @@ export default async function AdminMatchesPage({ params }: { params: Promise<{ i
     if (err instanceof NotFoundError) notFound();
     throw err;
   }
-  const matches = await listMatchesForEvent(actor, id);
-  const judgeMetaEntries = await Promise.all(
-    matches.map(async (m) => [String(m._id), await fetchJudgeCredentialMeta(String(m._id))] as const)
-  );
-  const judgeMetaByMatch = new Map(judgeMetaEntries);
+  const [divisions, allMatches, judgeMetaByMatch] = await Promise.all([
+    listDivisionsForEvent(id),
+    listMatchesForEvent(actor, id),
+    getActiveJudgeCredentialMetaForEvent(actor, id),
+  ]);
+
+  const countByDivision = new Map<string, number>();
+  for (const m of allMatches) {
+    const key = String(m.divisionId);
+    countByDivision.set(key, (countByDivision.get(key) ?? 0) + 1);
+  }
+  const divisionsWithMatches = divisions.filter((d) => (countByDivision.get(String(d._id)) ?? 0) > 0);
+  const activeDivision =
+    divisionsWithMatches.find((d) => String(d._id) === selectedDivisionParam) ??
+    divisionsWithMatches[0] ??
+    null;
+
+  const matches = activeDivision
+    ? allMatches.filter((m) => String(m.divisionId) === String(activeDivision._id))
+    : allMatches;
+
   const upcoming = matches.filter((m) => UPCOMING_STATUSES.has(m.status));
   const completed = matches.filter((m) => COMPLETED_STATUSES.has(m.status));
 
   return (
-    <div className="mx-auto max-w-6xl px-1 sm:px-6">
+    <div className="mx-auto max-w-6xl space-y-6 px-1 sm:px-6">
       <PageBackLink href={`/admin/events/${id}`} label="Back to event" />
-      <PageHeader title={`Matches  ${event.name}`} />
+      <PageHeader title={`Matches — ${event.name}`} />
+
+      {divisionsWithMatches.length > 1 ? (
+        <nav aria-label="Filter matches by division" className="flex flex-wrap gap-2">
+          {divisionsWithMatches.map((d) => {
+            const divId = String(d._id);
+            const active = activeDivision && divId === String(activeDivision._id);
+            const count = countByDivision.get(divId) ?? 0;
+            return (
+              <Link
+                key={divId}
+                href={`/admin/events/${id}/matches?division=${divId}`}
+                scroll={false}
+                aria-current={active ? "page" : undefined}
+                className={`border-2 border-black px-3 py-1.5 text-xs font-semibold uppercase tracking-wider shadow-[2px_2px_0_0_#000] transition-colors ${
+                  active ? "bg-brand-red text-white" : "bg-white hover:bg-brand-red/10"
+                }`}
+              >
+                {d.name} ({count})
+              </Link>
+            );
+          })}
+        </nav>
+      ) : null}
+
       <Tabs defaultValue="upcoming">
         <TabsList className="flex h-auto w-full flex-wrap gap-1">
           <TabsTrigger value="upcoming" className="flex-1 min-w-[8rem]">

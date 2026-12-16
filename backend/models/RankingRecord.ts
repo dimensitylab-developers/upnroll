@@ -23,6 +23,12 @@ const rankingRecordSchema = new Schema(
     /** Tie-break: sum of the athlete's best two event scores in this scope. */
     bestTwoPoints: { type: Number, required: true, default: 0 },
     eventCount: { type: Number, required: true, default: 0 },
+    carriedPoints: { type: Number, required: true, default: 0 },
+    superfightEligibleByPromotion: { type: Boolean, required: true, default: true },
+    superfightIneligibleReason: { type: String, default: "" },
+    totalFeesPaidMinorUnits: { type: Number, required: true, default: 0 },
+    /** Transparent event-by-event point breakdown for admin & athlete inspection (Part 8). */
+    pointsBreakdown: { type: [Schema.Types.Mixed], default: [] },
     calculationVersion: { type: Number, required: true, default: 1 },
     computedAt: { type: Date, required: true, default: Date.now },
   },

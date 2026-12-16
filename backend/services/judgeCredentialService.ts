@@ -232,3 +232,36 @@ export async function getActiveJudgeCredentialMeta(actor: Actor, matchId: string
     status: cred.status,
   };
 }
+
+/** Single-query batch lookup for all active judge credentials on an event (avoids N+1 on admin matches page). */
+export async function getActiveJudgeCredentialMetaForEvent(actor: Actor, eventId: string) {
+  assertAdmin(actor);
+  requireObjectId(eventId, "event");
+  await connectDB();
+  const creds = await MatchJudgeCredential.find({ eventId, status: "ACTIVE" })
+    .select("matchId username generation issuedAt status")
+    .lean();
+
+  const byMatchId = new Map<
+    string,
+    {
+      credentialId: string;
+      username: string;
+      generation: number;
+      issuedAt: Date;
+      status: string;
+    }
+  >();
+
+  for (const cred of creds) {
+    byMatchId.set(String(cred.matchId), {
+      credentialId: String(cred._id),
+      username: cred.username,
+      generation: cred.generation,
+      issuedAt: cred.issuedAt,
+      status: cred.status,
+    });
+  }
+
+  return byMatchId;
+}
