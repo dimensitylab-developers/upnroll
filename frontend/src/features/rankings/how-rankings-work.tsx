@@ -25,7 +25,7 @@ const STEPS = [
     body: (
       <ul className="mt-1.5 list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-black/80">
         <li>
-          Built by our platform, not by favourites, using age, weight, belt, training years, match record and gym.
+          Built by our platform, not by favourites, using age, weight, belt, training years, previous grappling record and gym.
         </li>
         <li>Teammates are kept apart early where possible.</li>
         <li>Amateur fighters start in Beginner, pro MMA fighters compete in Intermediate.</li>
