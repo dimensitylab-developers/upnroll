@@ -60,31 +60,35 @@ function Separator() {
 }
 
 function LogoSlot({ logo }: { logo: Logo }) {
-  const mark = (
+  const img = (
+    /* eslint-disable-next-line @next/next/no-img-element */
+    <img
+      src={logo.src}
+      alt={logo.name}
+      loading="eager"
+      decoding="sync"
+      className={`max-w-none object-contain object-center ${logo.className}`}
+    />
+  );
+
+  const mark = logo.role ? (
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={logo.src}
-        alt={logo.name}
-        loading="eager"
-        decoding="sync"
-        className={`max-w-none object-contain object-center ${logo.className}`}
-      />
-      {logo.role ? (
-        <span className="relative mt-1.5 inline-flex items-center py-1.5 pl-3.5 pr-3">
-          <span
-            className="pointer-events-none absolute inset-0 inline-flex -skew-x-12 items-stretch shadow-[2px_2px_0_0_#000]"
-            aria-hidden="true"
-          >
-            <span className="w-1 bg-black" />
-            <span className="flex-1 border-y-2 border-r-2 border-black bg-brand-red" />
-          </span>
-          <span className="text-display relative text-[11px] font-bold uppercase leading-none tracking-[0.1em] text-white sm:text-[13px]">
-            {logo.role}
-          </span>
+      <span className="flex h-14 items-center justify-center sm:h-16">{img}</span>
+      <span className="relative mt-1.5 inline-flex items-center py-1.5 pl-3.5 pr-3">
+        <span
+          className="pointer-events-none absolute inset-0 inline-flex -skew-x-12 items-stretch shadow-[2px_2px_0_0_#000]"
+          aria-hidden="true"
+        >
+          <span className="w-1 bg-black" />
+          <span className="flex-1 border-y-2 border-r-2 border-black bg-brand-red" />
         </span>
-      ) : null}
+        <span className="text-display relative text-[11px] font-bold uppercase leading-none tracking-[0.1em] text-white sm:text-[13px]">
+          {logo.role}
+        </span>
+      </span>
     </>
+  ) : (
+    img
   );
 
   if (logo.href) {
@@ -140,7 +144,7 @@ export function HomeMarquee() {
             />
 
             <div className="relative overflow-hidden">
-              <div className="home-marquee-row overflow-hidden py-2 sm:py-2.5">
+              <div className="home-marquee-row overflow-hidden py-3 sm:py-3.5">
                 <div className="w-max">
                   <div className="home-marquee-track flex w-max">
                     <Track />
