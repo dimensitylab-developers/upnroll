@@ -343,12 +343,30 @@ export async function seedRoadToSuperFightDivisions(actor: Actor, eventId: strin
   const event = await Event.findById(eventId);
   if (!event) throw new NotFoundError("Event not found.");
 
-  const { roadToSuperFightDivisionSeeds } = await import("@/server/services/divisionTaxonomy");
+  const { roadToSuperFightDivisionSeeds, weightBandQueryValues } = await import("@/server/services/divisionTaxonomy");
   const seeds = roadToSuperFightDivisionSeeds();
   const created: string[] = [];
   for (const seed of seeds) {
     const existing = await Division.findOne({ eventId: event._id, name: seed.name }).select("_id").lean();
     if (existing) continue;
+
+    // Upgrade legacy Women bands (55-65 -> -60, +65 -> +60) or Men +85 label in-place to avoid duplicates.
+    const legacyBands = weightBandQueryValues(seed.gender, seed.weightBand);
+    const legacy = await Division.findOne({
+      eventId: event._id,
+      gender: seed.gender,
+      experienceLevel: seed.experienceLevel,
+      weightBand: { $in: legacyBands },
+    });
+    if (legacy) {
+      legacy.name = seed.name;
+      legacy.weightBand = seed.weightBand;
+      legacy.weightMinKg = seed.weightMinKg;
+      legacy.weightMaxKg = seed.weightMaxKg;
+      await legacy.save();
+      continue;
+    }
+
     const division = await Division.create({
       eventId: event._id,
       name: seed.name,

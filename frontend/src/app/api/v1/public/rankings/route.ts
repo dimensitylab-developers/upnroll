@@ -7,7 +7,7 @@ import { fail } from "@/server/http/response";
  * Query params:
  *  - level: beginner | intermediate (default: beginner)
  *  - gender: MALE | FEMALE (optional)
- *  - weightBand: e.g. -55, 55-65, 65-75, 75-85, +85, +65 (optional)
+ *  - weightBand: e.g. -55, -60, +60 (women) or -55, 55-65, 65-75, 75-85, +85 (men) (optional)
  *  - page: 1-based page number (default: 1)
  *  - pageSize: 1..50 (default: 25)
  *  - search: name/academy substring filter (optional)

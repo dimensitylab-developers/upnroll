@@ -30,7 +30,7 @@ export default async function AdminDivisionsPage({ params }: { params: Promise<{
       <div className="manga-panel p-5 sm:p-8">
         <h1 className="text-display mb-1 text-2xl font-semibold break-words">Divisions — {event.name}</h1>
         <p className="mb-4 text-sm text-muted-foreground">
-          Use the seed for the approved Road to Super Fight grid (women ±65 and men bands × beginner/intermediate), or add a custom division below.
+          Use the seed for the approved Road to Super Fight grid (women -55 / -60 / +60 kg and men -55 / 55-65 / 65-75 / 75-85 / 85+ kg × beginner/intermediate), or add a custom division below.
         </p>
         <div className="mb-6">
           <SeedDivisionsButton eventId={id} />

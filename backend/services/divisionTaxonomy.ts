@@ -18,19 +18,69 @@ export type TaxonomySeed = {
   discipline: string;
 };
 
-const WOMEN_BANDS: TaxonomyBand[] = [
+export const WOMEN_BANDS: TaxonomyBand[] = [
   { weightBand: "-55", weightMinKg: null, weightMaxKg: 55, label: "-55 kg" },
-  { weightBand: "55-65", weightMinKg: 55, weightMaxKg: 65, label: "55-65 kg" },
-  { weightBand: "+65", weightMinKg: 65, weightMaxKg: null, label: "+65 kg" },
+  { weightBand: "-60", weightMinKg: 55, weightMaxKg: 60, label: "-60 kg" },
+  { weightBand: "+60", weightMinKg: 60, weightMaxKg: null, label: "+60 kg" },
 ];
 
-const MEN_BANDS: TaxonomyBand[] = [
+export const MEN_BANDS: TaxonomyBand[] = [
   { weightBand: "-55", weightMinKg: null, weightMaxKg: 55, label: "-55 kg" },
   { weightBand: "55-65", weightMinKg: 55, weightMaxKg: 65, label: "55-65 kg" },
   { weightBand: "65-75", weightMinKg: 65, weightMaxKg: 75, label: "65-75 kg" },
   { weightBand: "75-85", weightMinKg: 75, weightMaxKg: 85, label: "75-85 kg" },
-  { weightBand: "+85", weightMinKg: 85, weightMaxKg: null, label: "+85 kg" },
+  { weightBand: "+85", weightMinKg: 85, weightMaxKg: null, label: "85+ kg" },
 ];
+
+const WOMEN_LEGACY_BAND_MAP: Record<string, string> = {
+  "55-65": "-60",
+  "-65": "-60",
+  "55-60": "-60",
+  "+65": "+60",
+  "65+": "+60",
+  "60+": "+60",
+};
+
+/** Normalize legacy stored weight-band codes onto the current gender-specific taxonomy. */
+export function canonicalizeWeightBandForGender(gender: string | null | undefined, weightBand: string | null | undefined): string {
+  const g = (gender ?? "").trim().toUpperCase();
+  const wb = (weightBand ?? "").trim().replace(/\s*kgs?$/i, "").trim();
+  if (!wb) return "";
+  if (g === "FEMALE" || g === "WOMEN") {
+    return WOMEN_LEGACY_BAND_MAP[wb] ?? wb;
+  }
+  if (g === "MALE" || g === "MEN") {
+    if (wb === "85+") return "+85";
+    return wb;
+  }
+  return wb;
+}
+
+/** Expand a canonical weightBand query to also match legacy Women DB bands (55-65 / +65) so live rows never vanish. */
+export function weightBandQueryValues(gender: string | null | undefined, weightBand: string): string[] {
+  const canonical = canonicalizeWeightBandForGender(gender, weightBand);
+  const g = (gender ?? "").trim().toUpperCase();
+  if (g === "FEMALE" || g === "WOMEN") {
+    if (canonical === "-60") return ["-60", "55-65", "-65", "55-60"];
+    if (canonical === "+60") return ["+60", "+65", "65+", "60+"];
+  }
+  if (g === "MALE" || g === "MEN") {
+    if (canonical === "+85") return ["+85", "85+"];
+  }
+  return [canonical];
+}
+
+export function isValidWeightBandForGender(gender: string | null | undefined, weightBand: string): boolean {
+  const g = (gender ?? "").trim().toUpperCase();
+  const canonical = canonicalizeWeightBandForGender(g, weightBand);
+  if (g === "FEMALE" || g === "WOMEN") {
+    return WOMEN_BANDS.some((b) => b.weightBand === canonical);
+  }
+  if (g === "MALE" || g === "MEN") {
+    return MEN_BANDS.some((b) => b.weightBand === canonical);
+  }
+  return WOMEN_BANDS.some((b) => b.weightBand === canonical) || MEN_BANDS.some((b) => b.weightBand === canonical);
+}
 
 const EXPERIENCES: DivisionExperience[] = ["BEGINNER", "INTERMEDIATE"];
 

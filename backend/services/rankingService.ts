@@ -35,11 +35,13 @@ import {
 } from "./championshipEngine";
 import { bindSession, sessionOpts, withTransaction } from "@/server/db/transaction";
 import { ConflictError } from "@/server/http/errors";
+import { canonicalizeWeightBandForGender, weightBandQueryValues } from "./divisionTaxonomy";
 
 function scopeKey(division: { gender?: string | null; weightBand?: string | null; experienceLevel?: string | null }) {
+  const gender = (division.gender ?? "").trim();
   return {
-    gender: (division.gender ?? "").trim(),
-    weightBand: (division.weightBand ?? "").trim(),
+    gender,
+    weightBand: canonicalizeWeightBandForGender(gender, division.weightBand),
     experienceLevel: (division.experienceLevel ?? "").trim(),
   };
 }
@@ -583,7 +585,10 @@ export async function listRankingBoardPage(options: {
 
   const divFilter: Record<string, unknown> = { experienceLevel: options.level };
   if (options.gender) divFilter.gender = options.gender;
-  if (options.weightBand) divFilter.weightBand = options.weightBand;
+  if (options.weightBand) {
+    const allowed = weightBandQueryValues(options.gender, options.weightBand);
+    divFilter.weightBand = allowed.length === 1 ? allowed[0] : { $in: allowed };
+  }
 
   const divisions = await Division.find(divFilter)
     .select("_id eventId gender weightBand experienceLevel")
@@ -632,11 +637,7 @@ export async function listRankingBoardPage(options: {
   const profileByUser = new Map(profiles.map((p) => [String(p.userId), p]));
   const recordByScope = new Map(
     records.map((r) => [
-      `${String(r.userId)}::${scopeId({
-        gender: r.gender ?? "",
-        weightBand: r.weightBand ?? "",
-        experienceLevel: r.experienceLevel ?? "",
-      })}`,
+      `${String(r.userId)}::${scopeId(scopeKey(r))}`,
       r,
     ])
   );
@@ -654,7 +655,8 @@ export async function listRankingBoardPage(options: {
     if (!div || !prof || !div.gender || !div.weightBand || !div.experienceLevel) continue;
     const gender = div.gender as "MALE" | "FEMALE";
     const level = div.experienceLevel as "BEGINNER" | "INTERMEDIATE";
-    const classKey = `${gender}|${div.weightBand}|${level}`;
+    const canonicalBand = canonicalizeWeightBandForGender(gender, div.weightBand);
+    const classKey = `${gender}|${canonicalBand}|${level}`;
 
     // Track per-event athlete counts for strict 3-event Superfight rule.
     let perEv = eventAthletesByClass.get(classKey);
@@ -675,7 +677,7 @@ export async function listRankingBoardPage(options: {
     const list = byClass.get(classKey) ?? [];
     list.push({
       gender,
-      weightBand: div.weightBand,
+      weightBand: canonicalBand,
       level,
       displayName: prof.displayName?.trim() || "Grappler",
       slug: prof.slug || "",
@@ -801,11 +803,7 @@ export async function listRankingBoardEntries(): Promise<RankingBoardEntry[]> {
   const profileByUser = new Map(profiles.map((row) => [String(row.userId), row]));
   const recordByScope = new Map(
     records.map((row) => [
-      `${String(row.userId)}::${scopeId({
-        gender: row.gender ?? "",
-        weightBand: row.weightBand ?? "",
-        experienceLevel: row.experienceLevel ?? "",
-      })}`,
+      `${String(row.userId)}::${scopeId(scopeKey(row))}`,
       row,
     ])
   );
@@ -821,14 +819,15 @@ export async function listRankingBoardEntries(): Promise<RankingBoardEntry[]> {
     if (!division.gender || !division.weightBand || !division.experienceLevel) continue;
     const gender = division.gender as "MALE" | "FEMALE";
     const level = division.experienceLevel as "BEGINNER" | "INTERMEDIATE";
-    const dedupeKey = `${registration.userId}::${gender}|${division.weightBand}|${level}`;
+    const canonicalBand = canonicalizeWeightBandForGender(gender, division.weightBand);
+    const dedupeKey = `${registration.userId}::${gender}|${canonicalBand}|${level}`;
     if (seen.has(dedupeKey)) continue;
     seen.add(dedupeKey);
 
     const record = recordByScope.get(dedupeKey);
     drafts.push({
       gender,
-      weightBand: division.weightBand,
+      weightBand: canonicalBand,
       level,
       displayName: profile.displayName?.trim() || "Grappler",
       slug: profile.slug || "",

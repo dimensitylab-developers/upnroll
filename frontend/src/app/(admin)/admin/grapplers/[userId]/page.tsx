@@ -43,6 +43,7 @@ export default async function AdminFighterDetailPage({
 
       <BeltPromotionCard
         userId={fighter.userId}
+        gender={fighter.gender}
         currentBelt={fighter.beltRank}
         lockedWeightBand={fighter.lockedWeightBand}
         promotionHistory={fighter.promotionHistory}
