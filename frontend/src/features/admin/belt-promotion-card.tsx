@@ -2,18 +2,25 @@
 
 import { useActionState } from "react";
 import { recordAthletePromotionAction, type RankingActionState } from "@/features/rankings/actions";
+import {
+  MEN_WEIGHT_BAND_OPTIONS,
+  WOMEN_WEIGHT_BAND_OPTIONS,
+  weightBandOptionsForGender,
+} from "@/features/fighters/weight-bands";
 import { Button } from "@/components/ui/button";
 
 const initialState: RankingActionState = {};
 
 export function BeltPromotionCard({
   userId,
+  gender,
   currentBelt,
   lockedWeightBand,
   promotionHistory,
   weightClassHistory,
 }: {
   userId: string;
+  gender?: string;
   currentBelt: string;
   lockedWeightBand?: string;
   promotionHistory?: {
@@ -34,6 +41,7 @@ export function BeltPromotionCard({
   }[];
 }) {
   const [state, formAction, pending] = useActionState(recordAthletePromotionAction, initialState);
+  const genderWeightOptions = weightBandOptionsForGender(gender ?? "");
 
   return (
     <section className="manga-panel space-y-5 p-5 sm:p-6">
@@ -76,12 +84,30 @@ export function BeltPromotionCard({
             <span>New Weight Class (optional)</span>
             <select name="toWeightBand" defaultValue="" className="w-full border-2 border-black bg-white px-2 py-1.5 text-xs normal-case">
               <option value="">Keep current</option>
-              <option value="-55">-55 kg</option>
-              <option value="55-65">55-65 kg / -65 kg</option>
-              <option value="65-75">65-75 kg</option>
-              <option value="75-85">75-85 kg</option>
-              <option value="+65">+65 kg (Women)</option>
-              <option value="+85">+85 kg (Men)</option>
+              {genderWeightOptions ? (
+                genderWeightOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))
+              ) : (
+                <>
+                  <optgroup label="Men">
+                    {MEN_WEIGHT_BAND_OPTIONS.map((opt) => (
+                      <option key={`men-${opt.value}`} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Women">
+                    {WOMEN_WEIGHT_BAND_OPTIONS.map((opt) => (
+                      <option key={`women-${opt.value}`} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                </>
+              )}
             </select>
           </label>
         </div>

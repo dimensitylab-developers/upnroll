@@ -37,15 +37,15 @@ export type DivisionRankingBoardPage = {
 
 export type RankingsLevel = "BEGINNER" | "INTERMEDIATE";
 
-/** Approved weight grid: women -55 / -65 / +65, men -55 / 55-65 / 65-75 / 75-85 / +85. */
+/** Approved weight grid: women -55 / -60 / +60, men -55 / 55-65 / 65-75 / 75-85 / 85+. */
 const GROUPS: { gender: "FEMALE" | "MALE"; title: string; bands: { weightBand: string; label: string }[] }[] = [
   {
     gender: "FEMALE",
     title: "Women",
     bands: [
       { weightBand: "-55", label: "-55 kg" },
-      { weightBand: "55-65", label: "-65 kg" },
-      { weightBand: "+65", label: "+65 kg" },
+      { weightBand: "-60", label: "-60 kg" },
+      { weightBand: "+60", label: "+60 kg" },
     ],
   },
   {
@@ -56,7 +56,7 @@ const GROUPS: { gender: "FEMALE" | "MALE"; title: string; bands: { weightBand: s
       { weightBand: "55-65", label: "55-65 kg" },
       { weightBand: "65-75", label: "65-75 kg" },
       { weightBand: "75-85", label: "75-85 kg" },
-      { weightBand: "+85", label: "+85 kg" },
+      { weightBand: "+85", label: "85+ kg" },
     ],
   },
 ];

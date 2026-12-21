@@ -9,6 +9,7 @@ import { Event } from "@/server/models/Event";
 import { SuperfightOffer } from "@/server/models/SuperfightOffer";
 import { EventPrizeRecord } from "@/server/models/EventPrizeRecord";
 import { writeAuditLog } from "@/server/audit/log";
+import { canonicalizeWeightBandForGender, isValidWeightBandForGender } from "./divisionTaxonomy";
 import { NotFoundError, ConflictError, ValidationError } from "@/server/http/errors";
 import { requireObjectId } from "@/server/validation/objectId";
 import { bindSession, sessionOpts, withTransaction } from "@/server/db/transaction";
@@ -44,12 +45,18 @@ export async function recordAthletePromotion(
   const fromLevel = fromBelt === "White" ? "BEGINNER" : "INTERMEDIATE";
   const toLevel = "INTERMEDIATE" as const;
   const fromWeightBand = profile.lockedWeightBand || profile.weightDivision || "";
-  const toWeightBand = input.toWeightBand?.trim() || fromWeightBand;
+  const requestedWeightBand = input.toWeightBand?.trim()
+    ? canonicalizeWeightBandForGender(profile.gender, input.toWeightBand.trim())
+    : "";
+  if (requestedWeightBand && profile.gender && !isValidWeightBandForGender(profile.gender, requestedWeightBand)) {
+    throw new ValidationError(`Weight class "${requestedWeightBand}" is not valid for ${profile.gender} divisions.`);
+  }
+  const toWeightBand = requestedWeightBand || fromWeightBand;
 
   profile.beltRank = input.toBelt;
-  if (input.toWeightBand?.trim() && (input.effectiveEventNumber === 2 || input.effectiveEventNumber === 3)) {
-    profile.lockedWeightBand = input.toWeightBand.trim();
-    profile.weightDivision = input.toWeightBand.trim();
+  if (requestedWeightBand && (input.effectiveEventNumber === 2 || input.effectiveEventNumber === 3)) {
+    profile.lockedWeightBand = requestedWeightBand;
+    profile.weightDivision = requestedWeightBand;
   }
 
   profile.promotionHistory.push({

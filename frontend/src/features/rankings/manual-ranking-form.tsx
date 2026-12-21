@@ -1,13 +1,21 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { upsertManualRankingAction, type RankingActionState } from "./actions";
+import {
+  MEN_WEIGHT_BAND_OPTIONS,
+  WOMEN_WEIGHT_BAND_OPTIONS,
+  weightBandOptionsForGender,
+} from "@/features/fighters/weight-bands";
 import { Button } from "@/components/ui/button";
 
 const initialState: RankingActionState = {};
 
 export function ManualRankingForm() {
   const [state, formAction, pending] = useActionState(upsertManualRankingAction, initialState);
+  const [gender, setGender] = useState<string>("");
+  const [weightBand, setWeightBand] = useState<string>("");
+  const genderWeightOptions = weightBandOptionsForGender(gender);
 
   return (
     <form action={formAction} className="space-y-3 border-2 border-black bg-white p-4 shadow-[5px_5px_0_0_#000]">
@@ -22,15 +30,58 @@ export function ManualRankingForm() {
           <input name="rank" type="number" min={1} required defaultValue={1} className="mt-1 w-full border-2 border-black px-3 py-2" />
         </label>
         <label className="text-sm">
-          Weight band
-          <input name="weightBand" placeholder="e.g. -65 or 55-65" className="mt-1 w-full border-2 border-black px-3 py-2" />
+          Gender
+          <select
+            name="gender"
+            value={gender}
+            onChange={(e) => {
+              const nextGender = e.target.value;
+              setGender(nextGender);
+              const nextOptions = weightBandOptionsForGender(nextGender);
+              if (nextOptions && weightBand && !nextOptions.some((opt) => opt.value === weightBand)) {
+                setWeightBand("");
+              }
+            }}
+            className="mt-1 w-full border-2 border-black bg-white px-3 py-2"
+          >
+            <option value="">Select gender</option>
+            <option value="MALE">Men</option>
+            <option value="FEMALE">Women</option>
+          </select>
         </label>
         <label className="text-sm">
-          Gender
-          <select name="gender" className="mt-1 w-full border-2 border-black px-3 py-2">
-            <option value=""></option>
-            <option value="FEMALE">Women</option>
-            <option value="MALE">Men</option>
+          Weight band
+          <select
+            name="weightBand"
+            value={weightBand}
+            onChange={(e) => setWeightBand(e.target.value)}
+            className="mt-1 w-full border-2 border-black bg-white px-3 py-2"
+          >
+            <option value="">{gender ? "Select weight class" : "Select gender first"}</option>
+            {genderWeightOptions ? (
+              genderWeightOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))
+            ) : (
+              <>
+                <optgroup label="Men">
+                  {MEN_WEIGHT_BAND_OPTIONS.map((opt) => (
+                    <option key={`men-${opt.value}`} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Women">
+                  {WOMEN_WEIGHT_BAND_OPTIONS.map((opt) => (
+                    <option key={`women-${opt.value}`} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </optgroup>
+              </>
+            )}
           </select>
         </label>
         <label className="text-sm">
