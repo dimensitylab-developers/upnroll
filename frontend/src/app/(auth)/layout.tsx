@@ -47,9 +47,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <div className="p-5 sm:p-8 lg:p-10">{children}</div>
         </div>
 
-        <div className="mt-6 flex flex-col items-center gap-1.5 sm:items-start">
-          <SiteCopyright />
-          <FounderCredit />
+        <div className="mt-6 flex flex-col items-center gap-3 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
+          <div className="flex flex-col items-center gap-1.5 sm:items-start">
+            <SiteCopyright />
+            <FounderCredit />
+          </div>
           <BuiltBy />
         </div>
       </div>

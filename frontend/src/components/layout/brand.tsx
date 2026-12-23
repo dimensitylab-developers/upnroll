@@ -78,7 +78,7 @@ export function BuiltBy({ className = "" }: { className?: string }) {
       <span>
         Built by{" "}
         <a
-          href="https://dimensitylabs.dev"
+          href="https://dimensitylabs.com/"
           target="_blank"
           rel="noopener noreferrer"
           className="underline underline-offset-2 transition-colors hover:text-foreground"
