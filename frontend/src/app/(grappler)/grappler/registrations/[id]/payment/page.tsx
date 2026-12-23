@@ -5,8 +5,8 @@ import { getRegistrationForFighter } from "@/server/services/registrationService
 import { canSubmitPayment } from "@/server/services/registrationStateMachine";
 import { PaymentForm } from "@/features/payments/payment-form";
 import { PaymentCouponField } from "@/features/payments/payment-coupon-field";
+import { PaymentQrCard } from "@/features/payments/payment-qr-card";
 import { WhatsAppCommunityInvite } from "@/features/payments/whatsapp-community-invite";
-import { QrCode } from "lucide-react";
 import { PageBackLink } from "@/components/layout/page-back-link";
 
 /** Session/DB-bound route  allow blocking navigation under Cache Components. */
@@ -28,6 +28,7 @@ export default async function RegistrationPaymentPage({ params }: { params: Prom
   const { registration, event, division, latestSubmission, feeView } = data;
   const eventId = event ? String(event._id) : "";
   const hasQr = Boolean(feeView.qrImageKey);
+  const hasUpi = Boolean(feeView.upiId);
   const fee = feeView.amountMinorUnits;
   const currency = feeView.currency;
   const qrSrc =
@@ -74,23 +75,17 @@ export default async function RegistrationPaymentPage({ params }: { params: Prom
                 appliedCouponCode={feeView.couponCode}
               />
             )}
-            <div className="mx-auto mb-4 w-full max-w-[22rem] rounded-md border-2 border-black bg-white p-2 shadow-[4px_4px_0_0_#000] sm:max-w-md sm:p-3">
-              {hasQr && qrSrc ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={qrSrc}
-                  alt="Payment QR code"
-                  className="h-auto w-full object-contain"
-                />
-              ) : (
-                <div className="flex aspect-square items-center justify-center">
-                  <QrCode className="size-20 text-muted-foreground sm:size-24" />
-                </div>
-              )}
-            </div>
+            <PaymentQrCard
+              registrationId={String(registration._id)}
+              upiId={feeView.upiId}
+              payeeName={feeView.payeeName}
+              amountMinorUnits={fee}
+              currency={currency}
+              fallbackQrSrc={qrSrc || undefined}
+            />
             <p className="mb-6 text-center text-xs text-muted-foreground">
-              {hasQr
-                ? "Follow the UPI / QR instructions, pay the entry fee, then submit your UTR and screenshot below."
+              {hasUpi || hasQr
+                ? "Scan the QR, download the clean QR, or copy the UPI ID to pay the entry fee, then submit your UTR and screenshot below."
                 : "Organizers have not uploaded a payment QR yet. You can still submit a UTR once you have paid by the house UPI instructions."}
             </p>
             <PaymentForm registrationId={String(registration._id)} />

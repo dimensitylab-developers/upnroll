@@ -211,10 +211,17 @@ export default async function AdminPaymentsPage({
                       )}
                     </TableCell>
                     <TableCell className="whitespace-nowrap">
-                      {(p.expectedAmountMinorUnits / 100).toLocaleString(undefined, {
-                        style: "currency",
-                        currency: p.event?.paymentInstructions?.currency ?? "INR",
-                      })}
+                      <span className="block">
+                        {(p.expectedAmountMinorUnits / 100).toLocaleString(undefined, {
+                          style: "currency",
+                          currency: p.event?.paymentInstructions?.currency ?? "INR",
+                        })}
+                      </span>
+                      {Array.isArray(p.transfers) && p.transfers.length > 0 ? (
+                        <span className="block text-[11px] text-muted-foreground">
+                          {p.transfers.length} transfer{p.transfers.length === 1 ? "" : "s"}
+                        </span>
+                      ) : null}
                     </TableCell>
                     <TableCell className="font-mono text-xs">
                       <span className="inline-flex items-center gap-1.5">
@@ -225,12 +232,45 @@ export default async function AdminPaymentsPage({
                           </span>
                         )}
                       </span>
+                      {Array.isArray(p.transfers) && p.transfers.length > 0 ? (
+                        <div className="mt-1 space-y-0.5 text-[11px] text-muted-foreground">
+                          {p.transfers.map((t, idx) => (
+                            <span key={idx} className="block">
+                              #{(idx + 1)}: ₹{(t.amountMinorUnits / 100).toFixed(2)} · {t.utr || "No UTR"}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={statusVariant[p.status]}>{p.status.replaceAll("_", " ")}</Badge>
+                      <div className="space-y-1">
+                        <Badge variant={statusVariant[p.status]}>{p.status.replaceAll("_", " ")}</Badge>
+                        {p.approvalMode === "MANUAL_NO_UTR" ? (
+                          <span className="block max-w-[220px] rounded border border-amber-500 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-900">
+                            {p.approvalStatusLabel || "Manually Approved – UTR Not Available"}
+                          </span>
+                        ) : p.approvalMode === "MULTI_TRANSFER" ? (
+                          <span className="block text-[11px] font-medium text-emerald-800">
+                            {p.approvalStatusLabel || "Approved – Multiple Transfers"}
+                          </span>
+                        ) : null}
+                        {p.manualOverride?.enabled ? (
+                          <div className="max-w-[240px] space-y-0.5 text-[11px] text-muted-foreground">
+                            <span className="block">
+                              By: {p.manualOverride.approvedByName || p.reviewer?.email || String(p.reviewerId ?? "")}
+                            </span>
+                            {p.manualOverride.approvedAt ? (
+                              <span className="block">{formatQueueDate(p.manualOverride.approvedAt)}</span>
+                            ) : null}
+                            {p.manualOverride.reason ? (
+                              <span className="block italic">Reason: {p.manualOverride.reason}</span>
+                            ) : null}
+                          </div>
+                        ) : null}
+                      </div>
                     </TableCell>
                     <TableCell>
-                      {p.status === "PENDING_REVIEW" ? (
+                      {p.status === "PENDING_REVIEW" || p.status === "AWAITING_SUBMISSION" ? (
                         <PaymentReviewDialog
                           paymentId={p.id}
                           fighterLabel={
@@ -239,11 +279,18 @@ export default async function AdminPaymentsPage({
                             "Unknown"
                           }
                           utr={p.submittedUtr}
+                          expectedAmountMinorUnits={p.expectedAmountMinorUnits}
+                          currency={p.event?.paymentInstructions?.currency ?? "INR"}
+                          status={p.status}
                           duplicateUtr={p.duplicateUtr}
                           hasScreenshot={Boolean(p.screenshotStorageKey)}
                         />
                       ) : (
-                        <span className="text-xs text-muted-foreground">Decided</span>
+                        <span className="text-xs text-muted-foreground">
+                          {p.reviewer?.displayName || p.reviewer?.email
+                            ? `Decided by ${p.reviewer.displayName || p.reviewer.email}`
+                            : "Decided"}
+                        </span>
                       )}
                     </TableCell>
                   </TableRow>
@@ -262,7 +309,22 @@ export default async function AdminPaymentsPage({
 
         <ExportSheetButton
           filename={hasActiveFilters ? "upnroll-payment-queue-filtered" : "upnroll-payment-queue"}
-          headers={["Date", "Grappler", "Email", "Event", "Amount", "Currency", "UTR", "Duplicate UTR", "Status"]}
+          headers={[
+            "Date",
+            "Grappler",
+            "Email",
+            "Event",
+            "Amount",
+            "Currency",
+            "UTR",
+            "Duplicate UTR",
+            "Status",
+            "Approval Status",
+            "Manual Override Reason",
+            "Approved By",
+            "Reviewed At",
+            "Transfers",
+          ]}
           rows={queue.map((p) => {
             const when = p.submittedAt ?? p.createdAt;
             const grapplerName =
@@ -270,6 +332,16 @@ export default async function AdminPaymentsPage({
               p.user?.email ||
               "Unknown";
             const currency = p.event?.paymentInstructions?.currency ?? "INR";
+            const transfersSummary = Array.isArray(p.transfers) && p.transfers.length > 0
+              ? p.transfers
+                  .map((t, i) => `#${i + 1}: ${(t.amountMinorUnits / 100).toFixed(2)} (${t.utr || "No UTR"})`)
+                  .join(" | ")
+              : "";
+            const approvedBy =
+              p.manualOverride?.approvedByName ||
+              p.reviewer?.displayName ||
+              p.reviewer?.email ||
+              "";
             return [
               when ? new Date(when).toISOString() : "",
               grapplerName,
@@ -280,6 +352,11 @@ export default async function AdminPaymentsPage({
               p.submittedUtr ?? "",
               Boolean(p.duplicateUtr),
               p.status.replaceAll("_", " "),
+              p.approvalStatusLabel || "",
+              p.manualOverride?.reason || "",
+              approvedBy,
+              p.reviewedAt ? new Date(p.reviewedAt).toISOString() : "",
+              transfersSummary,
             ];
           })}
         />

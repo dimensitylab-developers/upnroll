@@ -31,6 +31,8 @@ export default async function AdminEventPaymentsPage({ params }: { params: Promi
       <PageHeader title={`Payments  ${event.name}`} />
       <EventPaymentsPanel
         eventId={id}
+        upiId={event.paymentInstructions?.upiId ?? ""}
+        payeeName={event.paymentInstructions?.payeeName ?? ""}
         options={options}
         coupons={coupons.map((c) => ({
           _id: String(c._id),

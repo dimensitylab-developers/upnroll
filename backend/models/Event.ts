@@ -77,6 +77,8 @@ const eventSchema = new Schema(
       feeMinorUnits: { type: Number, required: true, min: 0 },
       currency: { type: String, required: true, default: "INR" },
       qrImageKey: { type: String, default: "" },
+      upiId: { type: String, default: "", trim: true },
+      payeeName: { type: String, default: "", trim: true },
     },
     paymentOptions: { type: [paymentOptionSchema], default: [] },
     scoringRules: { type: scoringRulesSchema, default: () => ({ configured: false }) },

@@ -144,6 +144,8 @@ export default async function AdminEventDetailPage({
         </p>
         <EventPaymentsPanel
           eventId={id}
+          upiId={event.paymentInstructions?.upiId ?? ""}
+          payeeName={event.paymentInstructions?.payeeName ?? ""}
           options={paymentOptions}
           coupons={coupons.map((c) => ({
             _id: String(c._id),
