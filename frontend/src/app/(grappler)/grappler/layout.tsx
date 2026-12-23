@@ -81,13 +81,15 @@ async function GrapplerShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main className="relative mx-auto w-full max-w-5xl flex-1 px-3 pb-12 pt-5 sm:px-4 sm:pt-6">{children}</main>
-      <div className="flex justify-end px-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-5">
-        <div className="flex flex-col items-end gap-1.5">
-          <SiteCopyright />
-          <FounderCredit />
+      <footer className="border-t-2 border-black bg-white">
+        <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left lg:px-8">
+          <div className="flex flex-col items-center gap-1.5 sm:items-start">
+            <SiteCopyright />
+            <FounderCredit />
+          </div>
           <BuiltBy />
         </div>
-      </div>
+      </footer>
     </div>
   );
 }
