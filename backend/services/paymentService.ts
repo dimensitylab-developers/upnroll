@@ -18,6 +18,7 @@ import { validateScreenshotMeta } from "@/features/payments/file-validation";
 import {
   canSubmitPayment,
   canDecidePayment,
+  canManuallyApprovePayment,
   isActiveRegistration,
   registrationStatusForPaymentDecision,
   registrationStatusForNewSubmission,
@@ -25,6 +26,10 @@ import {
 import { claimSeat, releaseSeat } from "./divisionOccupancy";
 import { bindSession, sessionOpts, withTransaction } from "@/server/db/transaction";
 import { flagDuplicateUtrs } from "./paymentQueue";
+import {
+  validatePaymentApproval,
+  type ApprovePaymentOptions,
+} from "./paymentApprovalLogic";
 import { NotFoundError, ConflictError, ValidationError } from "@/server/http/errors";
 import { requireObjectId } from "@/server/validation/objectId";
 
@@ -148,7 +153,8 @@ async function decidePayment(
   actor: Actor,
   paymentId: string,
   decision: "APPROVED" | "REJECTED",
-  note: string
+  note: string,
+  approvalOptions?: ApprovePaymentOptions
 ) {
   assertAdmin(actor);
   requireObjectId(paymentId, "payment");
@@ -156,15 +162,90 @@ async function decidePayment(
 
   const submission = await PaymentSubmission.findById(paymentId);
   if (!submission) throw new NotFoundError("Payment submission not found.");
-  if (!canDecidePayment(submission.status as PaymentSubmissionDoc["status"])) {
+  const currentStatus = submission.status as PaymentSubmissionDoc["status"];
+  const canProceed =
+    decision === "APPROVED" ? canManuallyApprovePayment(currentStatus) : canDecidePayment(currentStatus);
+  if (!canProceed) {
     throw new ConflictError("This payment submission has already been reviewed.");
   }
 
+  const validatedApproval =
+    decision === "APPROVED"
+      ? validatePaymentApproval({
+          expectedAmountMinorUnits: submission.expectedAmountMinorUnits,
+          submittedUtr: submission.submittedUtr,
+          options: { ...approvalOptions, note: approvalOptions?.note ?? note },
+        })
+      : null;
+
+  if (
+    decision === "APPROVED" &&
+    currentStatus === "AWAITING_SUBMISSION" &&
+    validatedApproval &&
+    !validatedApproval.usedManualOverride &&
+    validatedApproval.transfers.length === 0
+  ) {
+    throw new ValidationError(
+      'This payment is awaiting athlete submission. Use "UTR Not Found – Approve Manually at My Own Risk." or enter the verified bank transfer(s) to approve.'
+    );
+  }
+
+  const [approvingUser, approvingProfile] =
+    decision === "APPROVED"
+      ? await Promise.all([
+          User.findById(actor.userId).select("email displayName").lean(),
+          FighterProfile.findOne({ userId: actor.userId }).select("displayName").lean(),
+        ])
+      : [null, null];
+
+  const approvingAdminEmail = approvingUser?.email ?? "";
+  const approvingAdminName =
+    approvingProfile?.displayName?.trim() ||
+    approvingUser?.displayName?.trim() ||
+    approvingAdminEmail ||
+    actor.userId;
+
   const beforeStatus = submission.status;
+  const reviewedAt = new Date();
+  const effectiveNote = validatedApproval ? validatedApproval.reviewNote : note;
+
+  const updateFields: Record<string, unknown> = {
+    status: decision,
+    reviewerId: actor.userId,
+    reviewedAt,
+    reviewNote: effectiveNote,
+  };
+
+  if (validatedApproval) {
+    updateFields.approvalMode = validatedApproval.approvalMode;
+    updateFields.approvalStatusLabel = validatedApproval.approvalStatusLabel;
+    updateFields.totalReceivedMinorUnits = validatedApproval.totalReceivedMinorUnits;
+    updateFields.transfers = validatedApproval.transfers.map((t) => ({
+      amountMinorUnits: t.amountMinorUnits,
+      utr: t.utr,
+      recordedAt: reviewedAt,
+    }));
+    if (validatedApproval.usedManualOverride) {
+      updateFields.manualOverride = {
+        enabled: true,
+        confirmedResponsibility: true,
+        reason: validatedApproval.manualOverrideReason,
+        approvedById: actor.userId,
+        approvedByName: approvingAdminName,
+        approvedByEmail: approvingAdminEmail,
+        approvedAt: reviewedAt,
+      };
+    } else {
+      updateFields.manualOverride = null;
+    }
+  }
+
   const updated = await withTransaction(async (session) => {
+    const allowedStatuses: PaymentSubmissionDoc["status"][] =
+      decision === "APPROVED" ? ["PENDING_REVIEW", "AWAITING_SUBMISSION"] : ["PENDING_REVIEW"];
     const decided = await PaymentSubmission.findOneAndUpdate(
-      { _id: paymentId, status: "PENDING_REVIEW" },
-      { status: decision, reviewerId: actor.userId, reviewedAt: new Date(), reviewNote: note },
+      { _id: paymentId, status: { $in: allowedStatuses } },
+      updateFields,
       { returnDocument: "after", session }
     );
     if (!decided) throw new ConflictError("This payment submission has already been reviewed.");
@@ -178,25 +259,51 @@ async function decidePayment(
       if (wasActive && !nowActive) await releaseSeat(registration.divisionId, session);
       if (!wasActive && nowActive) await claimSeat(registration.divisionId, session);
       registration.status = newStatus;
-      registration.statusHistory.push({ status: newStatus, at: new Date() });
+      registration.statusHistory.push({ status: newStatus, at: reviewedAt });
       await registration.save(sessionOpts(session));
     }
+
+    const auditAction =
+      decision === "REJECTED"
+        ? "PAYMENT_REJECTED"
+        : validatedApproval?.usedManualOverride
+          ? "PAYMENT_APPROVED_MANUAL_NO_UTR"
+          : "PAYMENT_APPROVED";
 
     await writeAuditLog(
       {
         actorId: actor.userId,
-        action: decision === "APPROVED" ? "PAYMENT_APPROVED" : "PAYMENT_REJECTED",
+        action: auditAction,
         targetType: "PaymentSubmission",
         targetId: String(decided._id),
-        before: { status: beforeStatus },
-        after: { status: decided.status, note },
+        before: { status: beforeStatus, submittedUtr: submission.submittedUtr ?? null },
+        after: {
+          status: decided.status,
+          note: effectiveNote,
+          ...(validatedApproval
+            ? {
+                approvalMode: validatedApproval.approvalMode,
+                approvalStatusLabel: validatedApproval.approvalStatusLabel,
+                manualOverride: validatedApproval.usedManualOverride,
+                manualOverrideReason: validatedApproval.manualOverrideReason || undefined,
+                approvedById: actor.userId,
+                approvedByName: approvingAdminName,
+                approvedByEmail: approvingAdminEmail,
+                approvedAt: reviewedAt.toISOString(),
+                expectedAmountMinorUnits: submission.expectedAmountMinorUnits,
+                totalReceivedMinorUnits: validatedApproval.totalReceivedMinorUnits,
+                transferCount: validatedApproval.transfers.length,
+                transfers: validatedApproval.transfers,
+              }
+            : {}),
+        },
       },
       session
     );
     return decided;
   });
 
-  await notifyFighterOfPaymentDecision(updated, decision, note);
+  await notifyFighterOfPaymentDecision(updated, decision, effectiveNote);
 
   return updated;
 }
@@ -222,13 +329,22 @@ async function notifyFighterOfPaymentDecision(
   const divisionName = division?.name ?? "your division";
   const card = `${eventName} — ${divisionName}`;
 
+  const transferUtrs = (submission.transfers ?? [])
+    .map((t) => (t.utr ?? "").trim())
+    .filter(Boolean);
+  const reference =
+    transferUtrs.length > 0
+      ? transferUtrs.join(", ")
+      : submission.submittedUtr?.trim() ||
+        (submission.approvalMode === "MANUAL_NO_UTR" ? "Manually Verified" : "—");
+
   const message =
     decision === "APPROVED"
       ? tournamentConfirmedEmail({
           name,
           eventName,
           division: divisionName,
-          reference: submission.submittedUtr?.trim() || "—",
+          reference,
         })
       : simpleEmail({
           subject: "Payment rejected — action needed",
@@ -250,8 +366,14 @@ async function notifyFighterOfPaymentDecision(
   );
 }
 
-export async function approvePayment(actor: Actor, paymentId: string, note = "") {
-  return decidePayment(actor, paymentId, "APPROVED", note);
+export async function approvePayment(
+  actor: Actor,
+  paymentId: string,
+  noteOrOptions: string | ApprovePaymentOptions = ""
+) {
+  const options: ApprovePaymentOptions =
+    typeof noteOrOptions === "string" ? { note: noteOrOptions } : noteOrOptions;
+  return decidePayment(actor, paymentId, "APPROVED", options.note ?? "", options);
 }
 
 export async function rejectPayment(actor: Actor, paymentId: string, note: string) {
@@ -336,6 +458,7 @@ export async function listPaymentQueue(
     ].map((id) => requireObjectId(id, "user"));
     query.$or = [
       { submittedUtr: re },
+      { "transfers.utr": re },
       ...(matchedUserIds.length > 0 ? [{ userId: { $in: matchedUserIds } }] : []),
     ];
   }
@@ -343,17 +466,23 @@ export async function listPaymentQueue(
   const limit = Math.min(Math.max(filters.limit ?? PAYMENT_QUEUE_LIMIT, 1), PAYMENT_QUEUE_LIMIT);
   const rows = await PaymentSubmission.find(query).sort({ createdAt: -1 }).limit(limit).lean();
   const userIds = [...new Set(rows.map((s) => String(s.userId)))];
+  const reviewerIds = [...new Set(rows.map((s) => (s.reviewerId ? String(s.reviewerId) : "")).filter(Boolean))];
+  const allUserIds = [...new Set([...userIds, ...reviewerIds])];
   const eventIds = [...new Set(rows.map((s) => String(s.eventId)))];
   const [users, events, profiles] = await Promise.all([
-    User.find({ _id: { $in: userIds } }).select("email").lean(),
+    User.find({ _id: { $in: allUserIds } }).select("email displayName").lean(),
     Event.find({ _id: { $in: eventIds } }).select("name paymentInstructions.currency").lean(),
-    FighterProfile.find({ userId: { $in: userIds } }).select("userId displayName").lean(),
+    FighterProfile.find({ userId: { $in: allUserIds } }).select("userId displayName").lean(),
   ]);
   const nameByUserId = new Map(profiles.map((p) => [String(p.userId), p.displayName?.trim() || ""]));
   const userById = new Map(
     users.map((u) => [
       String(u._id),
-      { email: u.email, displayName: nameByUserId.get(String(u._id)) || "" },
+      {
+        id: String(u._id),
+        email: u.email,
+        displayName: nameByUserId.get(String(u._id)) || u.displayName?.trim() || "",
+      },
     ])
   );
   const eventById = new Map(
@@ -370,6 +499,7 @@ export async function listPaymentQueue(
   return withDuplicates.map((s) => ({
     ...s,
     user: userById.get(String(s.userId)) ?? null,
+    reviewer: s.reviewerId ? (userById.get(String(s.reviewerId)) ?? null) : null,
     event: eventById.get(String(s.eventId)) ?? null,
   }));
 }

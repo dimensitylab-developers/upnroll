@@ -80,7 +80,7 @@ function syncLegacyInstructions(event: InstanceType<typeof Event>) {
   const options = event.paymentOptions ?? [];
   const def = options.find((o) => o.isDefault && o.active) ?? options.find((o) => o.isDefault) ?? options[0];
   if (!event.paymentInstructions) {
-    event.paymentInstructions = { feeMinorUnits: 0, currency: "INR", qrImageKey: "" };
+    event.paymentInstructions = { feeMinorUnits: 0, currency: "INR", qrImageKey: "", upiId: "", payeeName: "" };
   }
   if (def) {
     event.paymentInstructions.feeMinorUnits = def.amountMinorUnits;
@@ -256,9 +256,60 @@ export async function openPaymentOptionQr(eventId: string, paymentOptionId: stri
   const event = await Event.findById(eventId).lean();
   if (!event) throw new NotFoundError("Event not found.");
   const opt = (event.paymentOptions ?? []).find((o) => String(o._id) === paymentOptionId);
-  const key = opt?.qrImageKey || (opt?.isDefault ? event.paymentInstructions?.qrImageKey : "") || "";
+  const key = opt?.qrImageKey || event.paymentInstructions?.qrImageKey || "";
   if (!key) throw new NotFoundError("Payment QR not set.");
   return getStorageAdapter().open(key);
+}
+
+const UPI_ID_RE = /^[A-Za-z0-9._-]{2,64}@[A-Za-z0-9.-]{2,64}$/;
+
+export async function updateEventUpiSettings(
+  actor: Actor,
+  eventId: string,
+  input: { upiId: string; payeeName: string }
+) {
+  assertAdmin(actor);
+  requireObjectId(eventId, "event");
+  await connectDB();
+
+  const upiId = input.upiId.trim();
+  const payeeName = input.payeeName.trim();
+  if (upiId && !UPI_ID_RE.test(upiId)) {
+    throw new ValidationError("Enter a valid UPI ID (for example: name@oksbi or merchant@okhdfcbank).");
+  }
+  if (payeeName.length > 80) {
+    throw new ValidationError("Payee name must be 80 characters or fewer.");
+  }
+
+  const event = await ensureDefaultPaymentOption(eventId);
+  const currentInstr = (event.paymentInstructions ?? {}) as {
+    upiId?: string;
+    payeeName?: string;
+  };
+  const before = {
+    upiId: currentInstr.upiId ?? "",
+    payeeName: currentInstr.payeeName ?? "",
+  };
+  await Event.updateOne(
+    { _id: event._id },
+    {
+      $set: {
+        "paymentInstructions.upiId": upiId,
+        "paymentInstructions.payeeName": payeeName,
+      },
+    },
+    { strict: false }
+  );
+
+  await writeAuditLog({
+    actorId: actor.userId,
+    action: "EVENT_UPI_SETTINGS_UPDATED",
+    targetType: "Event",
+    targetId: eventId,
+    before,
+    after: { upiId, payeeName },
+  });
+  return { upiId, payeeName };
 }
 
 /** Resolve server-authoritative fee for a registration attempt (never trust client amount). */

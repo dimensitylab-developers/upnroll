@@ -6,6 +6,7 @@ import {
   createPaymentOptionAction,
   disableCouponAction,
   releaseRedeemedCouponAction,
+  updateEventUpiSettingsAction,
   updatePaymentOptionAction,
   uploadPaymentOptionQrAction,
   type PaymentAdminActionState,
@@ -13,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PaymentQrCard } from "./payment-qr-card";
 import type { PaymentOptionView } from "@/server/services/paymentOptionService";
 
 type CouponRow = {
@@ -25,19 +27,77 @@ type CouponRow = {
 
 export function EventPaymentsPanel({
   eventId,
+  upiId = "",
+  payeeName = "",
   options,
   coupons,
 }: {
   eventId: string;
+  upiId?: string;
+  payeeName?: string;
   options: PaymentOptionView[];
   coupons: CouponRow[];
 }) {
+  const [upiState, saveUpi, savingUpi] = useActionState(updateEventUpiSettingsAction, {} as PaymentAdminActionState);
   const [optState, createOpt, creatingOpt] = useActionState(createPaymentOptionAction, {} as PaymentAdminActionState);
   const [couponState, createCoupon, creatingCoupon] = useActionState(createCouponAction, {} as PaymentAdminActionState);
   const revealedCode = couponState.oneTime?.code ? String(couponState.oneTime.code) : null;
+  const savedUpiId =
+    upiState.ok && typeof upiState.oneTime?.upiId === "string" ? upiState.oneTime.upiId : upiId;
+  const savedPayeeName =
+    upiState.ok && typeof upiState.oneTime?.payeeName === "string"
+      ? upiState.oneTime.payeeName
+      : payeeName || "Up n Roll";
+  const defaultOption = options.find((o) => o.isDefault && o.active) ?? options.find((o) => o.active) ?? options[0];
+  const previewAmountMinorUnits = defaultOption?.amountMinorUnits ?? 0;
+  const previewCurrency = defaultOption?.currency ?? "INR";
 
   return (
     <div className="space-y-8 sm:space-y-10">
+      <section className="border-2 border-black bg-white p-4 shadow-[6px_6px_0_0_#000] sm:p-6">
+        <h2 className="text-display text-base font-semibold sm:text-lg">UPI QR settings (auto-generated scanner)</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          When a UPI ID is saved here, grapplers automatically get a crisp, high-contrast QR code with a 2-minute
+          timer, 1-tap Copy UPI ID, and Download Clean QR (pre-filled with their exact entry fee). Leave blank to use
+          the uploaded static QR images below.
+        </p>
+        <form action={saveUpi} className="mt-4 grid gap-3 sm:grid-cols-2">
+          <input type="hidden" name="eventId" value={eventId} />
+          <MotionField label="UPI ID (e.g. merchant@okbank)" name="upiId" defaultValue={savedUpiId} />
+          <MotionField label="Payee Name (e.g. Up n Roll)" name="payeeName" defaultValue={savedPayeeName} />
+          {upiState.error && <p className="text-sm text-destructive sm:col-span-2">{upiState.error}</p>}
+          {upiState.ok && <p className="text-sm text-emerald-700 sm:col-span-2">UPI settings saved.</p>}
+          <Button
+            type="submit"
+            disabled={savingUpi}
+            loading={savingUpi}
+            className="min-h-11 w-full border-2 border-black shadow-[3px_3px_0_0_#c8102e] sm:col-span-2 sm:w-auto"
+          >
+            {savingUpi ? "Saving…" : "Save UPI settings"}
+          </Button>
+        </form>
+
+        {savedUpiId ? (
+          <div className="mt-6 border-t-2 border-black/15 pt-5">
+            <p className="mb-3 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Live QR preview (standard entry:{" "}
+              {(previewAmountMinorUnits / 100).toLocaleString("en-IN", {
+                style: "currency",
+                currency: previewCurrency,
+              })}
+              )
+            </p>
+            <PaymentQrCard
+              registrationId={eventId}
+              upiId={savedUpiId}
+              payeeName={savedPayeeName}
+              amountMinorUnits={previewAmountMinorUnits}
+              currency={previewCurrency}
+            />
+          </div>
+        ) : null}
+      </section>
+
       <section className="border-2 border-black bg-white p-4 shadow-[6px_6px_0_0_#000] sm:p-6">
         <h2 className="text-display text-base font-semibold sm:text-lg">Payment options</h2>
         <p className="mt-1 text-sm text-muted-foreground">

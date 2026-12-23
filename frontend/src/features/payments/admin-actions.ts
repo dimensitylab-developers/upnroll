@@ -10,6 +10,7 @@ import {
 import {
   createPaymentOption,
   setPaymentOptionQr,
+  updateEventUpiSettings,
   updatePaymentOption,
 } from "@/server/services/paymentOptionService";
 import { toAppError } from "@/server/http/errors";
@@ -17,6 +18,26 @@ import { detectImageType } from "@/features/payments/file-validation";
 import { invalidatePublicTags } from "@/lib/public-tags";
 
 export type PaymentAdminActionState = { error?: string; ok?: boolean; oneTime?: Record<string, unknown> };
+
+export async function updateEventUpiSettingsAction(
+  _prev: PaymentAdminActionState,
+  formData: FormData
+): Promise<PaymentAdminActionState> {
+  const actor = await requireActor("ADMIN");
+  const eventId = String(formData.get("eventId") ?? "");
+  const upiId = String(formData.get("upiId") ?? "");
+  const payeeName = String(formData.get("payeeName") ?? "");
+
+  try {
+    const saved = await updateEventUpiSettings(actor, eventId, { upiId, payeeName });
+    invalidatePublicTags(["events", `event:${eventId}`]);
+    revalidatePath(`/admin/events/${eventId}`);
+    revalidatePath(`/admin/events/${eventId}/payments`);
+    return { ok: true, oneTime: saved };
+  } catch (err) {
+    return { error: toAppError(err).message };
+  }
+}
 
 export async function createPaymentOptionAction(
   _prev: PaymentAdminActionState,

@@ -305,22 +305,33 @@ export async function getRegistrationForFighter(actor: Actor, registrationId: st
   ]);
 
   const snap = registration.feeSnapshot;
+  const matchedOption = snap?.paymentOptionId
+    ? (event?.paymentOptions ?? []).find((o) => String(o._id) === String(snap.paymentOptionId))
+    : null;
+  const liveFallbackQrKey = matchedOption?.qrImageKey || event?.paymentInstructions?.qrImageKey || "";
+  const upiId = event?.paymentInstructions?.upiId?.trim() ?? "";
+  const payeeName = event?.paymentInstructions?.payeeName?.trim() || "Up n Roll";
+
   const feeView = snap
     ? {
         amountMinorUnits: snap.amountMinorUnits,
         currency: snap.currency,
         paymentOptionId: snap.paymentOptionId ? String(snap.paymentOptionId) : null,
         paymentOptionLabel: snap.paymentOptionLabel ?? "",
-        qrImageKey: snap.qrImageKey ?? "",
+        qrImageKey: snap.qrImageKey || liveFallbackQrKey,
         couponCode: snap.couponCode ?? "",
+        upiId,
+        payeeName,
       }
     : {
         amountMinorUnits: division?.feeMinorUnitsOverride ?? event?.paymentInstructions?.feeMinorUnits ?? 0,
         currency: event?.paymentInstructions?.currency ?? "INR",
         paymentOptionId: null,
         paymentOptionLabel: "Default",
-        qrImageKey: event?.paymentInstructions?.qrImageKey ?? "",
+        qrImageKey: liveFallbackQrKey,
         couponCode: "",
+        upiId,
+        payeeName,
       };
 
   return {

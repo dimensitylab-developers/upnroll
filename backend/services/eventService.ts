@@ -109,7 +109,7 @@ export async function updateEventDetails(actor: Actor, eventId: string, input: U
   }
 
   if (!event.paymentInstructions) {
-    event.paymentInstructions = { feeMinorUnits: 0, currency: "INR", qrImageKey: "" };
+    event.paymentInstructions = { feeMinorUnits: 0, currency: "INR", qrImageKey: "", upiId: "", payeeName: "" };
   }
 
   const before = {
@@ -176,7 +176,7 @@ export async function setEventPaymentQr(actor: Actor, eventId: string, bytes: Bu
   if (!event) throw new NotFoundError("Event not found.");
 
   if (!event.paymentInstructions) {
-    event.paymentInstructions = { feeMinorUnits: 0, currency: "INR", qrImageKey: "" };
+    event.paymentInstructions = { feeMinorUnits: 0, currency: "INR", qrImageKey: "", upiId: "", payeeName: "" };
   }
   const { getStorageAdapter } = await import("@/server/storage/factory");
   const label = `events/${eventId}/payment-qr${ext}`;
