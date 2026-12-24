@@ -20,7 +20,6 @@ type HeaderUpdatesControlsProps = {
   instagramUpdate: HeaderInstagramUpdate | null;
 };
 
-const IG_SEEN_STORAGE_KEY = "upnroll:ig-update-seen";
 const IG_AUTO_DISMISS_MS = 6000;
 
 function formatShortDate(iso: string) {
@@ -29,22 +28,6 @@ function formatShortDate(iso: string) {
     month: "short",
     year: "numeric",
   });
-}
-
-function hasSeenInstagramUpdate(id: string): boolean {
-  try {
-    return window.sessionStorage.getItem(IG_SEEN_STORAGE_KEY) === id;
-  } catch {
-    return false;
-  }
-}
-
-function markInstagramUpdateSeen(id: string) {
-  try {
-    window.sessionStorage.setItem(IG_SEEN_STORAGE_KEY, id);
-  } catch {
-    // Ignore storage errors in restricted browsing contexts.
-  }
 }
 
 function HeaderUpdatesContent({
@@ -70,6 +53,7 @@ function HeaderUpdatesContent({
   const annCloseTimerRef = useRef<number | null>(null);
   const igShowTimerRef = useRef<number | null>(null);
   const igCloseTimerRef = useRef<number | null>(null);
+  const hasAutoShownIgRef = useRef(false);
 
   const clearPendingTimers = useCallback(() => {
     if (annCloseTimerRef.current !== null) {
@@ -103,14 +87,14 @@ function HeaderUpdatesContent({
     });
   }, []);
 
-  const triggerInstagramPopupOnce = useCallback(
+  const triggerInstagramPopup = useCallback(
     (delayMs: number) => {
-      if (!instagramUpdate || hasSeenInstagramUpdate(instagramUpdate.id)) return;
+      if (!instagramUpdate || hasAutoShownIgRef.current) return;
       if (igShowTimerRef.current !== null) {
         window.clearTimeout(igShowTimerRef.current);
       }
       igShowTimerRef.current = window.setTimeout(() => {
-        markInstagramUpdateSeen(instagramUpdate.id);
+        hasAutoShownIgRef.current = true;
         setIgLeaving(false);
         setIgPaused(false);
         setIgAutoDismiss(true);
@@ -132,10 +116,10 @@ function HeaderUpdatesContent({
       setAnnLeaving(false);
       annCloseTimerRef.current = null;
       if (isHome) {
-        triggerInstagramPopupOnce(220);
+        triggerInstagramPopup(220);
       }
     }, 260);
-  }, [annLeaving, isHome, triggerInstagramPopupOnce]);
+  }, [annLeaving, isHome, triggerInstagramPopup]);
 
   // Auto-open announcement modal on `/` (or Instagram toast directly if no announcement exists).
   useEffect(() => {
@@ -147,12 +131,12 @@ function HeaderUpdatesContent({
         clearPendingTimers();
       };
     }
-    if (instagramUpdate && !hasSeenInstagramUpdate(instagramUpdate.id)) {
-      triggerInstagramPopupOnce(450);
+    if (instagramUpdate) {
+      triggerInstagramPopup(450);
       return () => clearPendingTimers();
     }
     return () => clearPendingTimers();
-  }, [isHome, announcement, instagramUpdate, triggerInstagramPopupOnce, clearPendingTimers]);
+  }, [isHome, announcement, instagramUpdate, triggerInstagramPopup, clearPendingTimers]);
 
   // Auto-slide the phone-style Instagram toast back out after 6s (paused on hover).
   useEffect(() => {
@@ -190,9 +174,7 @@ function HeaderUpdatesContent({
   }
 
   function toggleInstagramFromHeader() {
-    if (instagramUpdate) {
-      markInstagramUpdateSeen(instagramUpdate.id);
-    }
+    hasAutoShownIgRef.current = true;
     if (igOpen && !igLeaving) {
       closeInstagramToast();
       return;
@@ -213,9 +195,6 @@ function HeaderUpdatesContent({
   }
 
   function handleInstagramLinkClick() {
-    if (instagramUpdate) {
-      markInstagramUpdateSeen(instagramUpdate.id);
-    }
     setIgOpen(false);
     setIgLeaving(false);
     setIgAutoDismiss(false);
@@ -438,9 +417,9 @@ function HeaderUpdatesContent({
 /**
  * Header-docked Announcement & Instagram Update controls:
  * - Renders compact Announcement + Instagram icon buttons in the top navigation bar.
- * - On `/`, opens the prominent red Announcement modal automatically; once cut, slides in
- *   the latest published Instagram Update once per session as a phone-style notification
- *   from the right edge before sliding back to the header.
+ * - On every visit or reload of `/`, opens the prominent red Announcement modal automatically;
+ *   once cut (or directly when no announcement exists), slides in the latest published Instagram
+ *   Update as a phone-style notification from the right edge before sliding back to the header.
  */
 export function HeaderUpdatesControls({ announcement, instagramUpdate }: HeaderUpdatesControlsProps) {
   const pathname = usePathname();
