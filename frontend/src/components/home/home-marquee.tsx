@@ -47,6 +47,12 @@ const LOGOS: Logo[] = [
     role: "Dental Care Partner",
     href: "https://www.instagram.com/spodenindia?jplx=MXJnZTJocDdqODc1bg==",
   },
+  {
+    name: "G.G.O.D",
+    src: "/sponsors/ggod.png",
+    className: "h-7 w-auto sm:h-8",
+    role: "Design Partner",
+  },
 ];
 
 const RIBBON = [...LOGOS, ...LOGOS, ...LOGOS];
