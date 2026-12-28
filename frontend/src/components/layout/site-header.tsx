@@ -17,7 +17,7 @@ const NAV_LINKS = [
   { href: "/rankings", label: "Rankings" },
   { href: "/faq", label: "FAQ" },
   { href: "/seminars", label: "Seminars" },
-  { href: "/store", label: "Store" },
+  { href: "/store", label: "Lifestyle" },
 ];
 
 function AuthControlsFallback() {

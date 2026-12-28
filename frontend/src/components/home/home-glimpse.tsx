@@ -36,7 +36,7 @@ export function HomeGlimpse({
     { href: "/events", title: "Events", body: "The event, the date, and the venue for what is coming up." },
     { href: "/rankings", title: "Rankings", body: "The points board and every public grappler profile." },
     { href: "/seminars", title: "Seminars", body: "Classes and camps, listed when a date is set." },
-    { href: "/store", title: "Store", body: "Manga grappling shirts. Opening soon." },
+    { href: "/store", title: "Lifestyle", body: "Manga grappling shirts. Opening soon." },
     { href: "/faq", title: "FAQ assistant", body: "Questions answered from the published FAQ." },
   ];
   return (
