@@ -52,6 +52,7 @@ const LOGOS: Logo[] = [
     src: "/sponsors/ggod.png",
     className: "h-7 w-auto sm:h-8",
     role: "Design Partner",
+    href: "https://www.instagram.com/wearggod?gwpx=cWZjNmJtdGQ5ZzJh",
   },
 ];
 

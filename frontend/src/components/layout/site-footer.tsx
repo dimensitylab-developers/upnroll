@@ -14,7 +14,7 @@ const EXPLORE = [
 const HOUSE = [
   { href: "/faq", label: "FAQ" },
   { href: "/seminars", label: "Seminars" },
-  { href: "/store", label: "Store" },
+  { href: "/store", label: "Lifestyle" },
   { href: "/policies", label: "Policies" },
 ] as const;
 
