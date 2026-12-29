@@ -74,9 +74,12 @@ export function EventPoster({
         <Link
           href={`/events/${slug}#rules`}
           prefetch
-          className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-red underline decoration-brand-red decoration-2 underline-offset-4 transition-colors hover:text-black hover:decoration-black"
+          className="group mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-red transition-colors hover:text-black"
         >
-          Read the rules <span aria-hidden="true">→</span>
+          <span className="underline decoration-brand-red decoration-2 underline-offset-4 transition-colors group-hover:decoration-black">
+            Read the rules
+          </span>
+          <span aria-hidden="true">→</span>
         </Link>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
