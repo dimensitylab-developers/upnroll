@@ -71,8 +71,15 @@ export function EventPoster({
       <div className="px-6 py-8 sm:px-10 sm:py-10">
         <p className="max-w-xl text-sm leading-relaxed">{statusLine}</p>
         {registerUntil && <p className="mt-2 text-sm">Registration closes {registerUntil}.</p>}
+        <Link
+          href={`/events/${slug}#rules`}
+          prefetch
+          className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-red underline decoration-brand-red decoration-2 underline-offset-4 transition-colors hover:text-black hover:decoration-black"
+        >
+          Read the rules <span aria-hidden="true">→</span>
+        </Link>
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-3">
             <Link
               href={`/events/${slug}`}
